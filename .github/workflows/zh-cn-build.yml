@@ -1,0 +1,81 @@
+name: zh-CN build (MSVC) + checks + payload
+
+# 简体中文汉化版：用官方 build.bat（MSVC cl /std:c++17 /MT /utf-8）编译 ViceLiving.asi，
+# 再校验语言包与 app.js，最后打包成可直接覆盖的 payload 目录。
+on:
+  push:
+    branches: [ zh-cn ]
+  workflow_dispatch:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: app.js syntax check
+        run: node --check vice-living/phone-apps/template/app.js
+      - name: zh-CN locale format check (same rules as Kerosene i18n.cpp)
+        run: python zh-patch/check_locale.py
+      - name: install.py labels sanity
+        run: |
+          grep -q "('realestate', '房产'" vice-living/phone-apps/install.py
+          grep -q "('boutique', '精品服饰'" vice-living/phone-apps/install.py
+          grep -q 'lang="zh-CN"' vice-living/phone-apps/template/index.html
+
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup MSVC (x64)
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Build ViceLiving.asi with the repo's own build.bat (MSVC)
+        shell: cmd
+        run: vice-living\build.bat
+      - name: Inspect the built DLL (imports + zh-CN strings)
+        shell: pwsh
+        run: |
+          $f = 'vice-living\build\ViceLiving.asi'
+          if (-not (Test-Path $f)) { throw 'ViceLiving.asi was not produced' }
+          $len = (Get-Item $f).Length
+          Write-Host ("ViceLiving.asi: {0:N0} bytes" -f $len)
+          $bytes = [IO.File]::ReadAllBytes($f)
+          $text = [Text.Encoding]::UTF8.GetString($bytes)
+          $need = @('先摆脱警察', '布置房屋', '请收起手机（B 或 R 键）再出发', '已全部翻修完毕', '把房屋自带物品放回原位', 'zh-CN')
+          foreach ($s in $need) { if (-not $text.Contains($s)) { throw "missing zh-CN string in DLL: $s" } }
+          $utf16 = [Text.Encoding]::Unicode.GetString($bytes)
+          if (-not $utf16.Contains('locales')) { throw 'missing L"locales" in DLL (i18n loader not linked?)' }
+          Write-Host 'DLL checks OK'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ViceLiving-asi-msvc
+          path: vice-living/build/ViceLiving.asi
+          if-no-files-found: error
+
+  package:
+    needs: [ build, checks ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ViceLiving-asi-msvc
+          path: dl
+      - name: Assemble payload
+        run: python zh-patch/assemble_payload.py dl/ViceLiving.asi out
+      - name: Write checksums
+        run: |
+          (cd out && find . -type f -print0 | sort -z | xargs -0 sha256sum) > out/SHA256SUMS.txt
+          cat out/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ViceLiving-zh-payload-msvc
+          path: out
+          if-no-files-found: error

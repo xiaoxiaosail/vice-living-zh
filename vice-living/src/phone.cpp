@@ -654,7 +654,7 @@ bool travels(const std::string& what, const std::string& act) {
 std::string dispatch(const std::string& what, const std::string& act, const std::string& id) {
     return what == "homes" ? homes::phoneAct(act, id) : what == "garage" ? garage::phoneAct(act, id)
          : what == "biz" ? biz::phoneAct(act, id) : what == "clothes" ? clothes::phoneAct(act, id)
-         : what == "garages" ? garages::phoneAct(act, id) : std::string("Unknown request");
+         : what == "garages" ? garages::phoneAct(act, id) : std::string("未知请求");
 }
 bool phoneOut() { return PED::IS_PED_RUNNING_MOBILE_PHONE_TASK(game::me(), FALSE) != FALSE; }
 void tripTick(double now) {
@@ -688,7 +688,7 @@ bool handleRequest(const std::string& raw, double now) {
     std::string r;
     if (travels(what, act) && phoneOut()) {
         g_trip = Trip{what, act, id, now, 0};
-        r = "Put the phone away (B, or R) to go";
+        r = "请收起手机（B 或 R 键）再出发";
     } else {
         r = dispatch(what, act, id);
     }

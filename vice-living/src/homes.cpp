@@ -383,27 +383,27 @@ bool wallRoom(uint64_t key, Vector3 origin, float hd, const Entity& ignore, Vect
             ++corner;
             if (!got) {
                 const bool glass = solidOn(from, to, ignore);
-                g_wallWhy = glass ? "that's glass" : "no wall behind it there (an edge or a gap)";
+                g_wallWhy = glass ? "那是玻璃" : "那里后面没有墙（是边缘或空隙）";
                 if (g_wallLog) util::log("homes: wall check corner %d at %.2f %.2f %.2f, n %.2f %.2f: %s", corner, c.x, c.y, c.z, n.x, n.y, g_wallWhy.c_str());
                 return false;
             }
             Entity he;
             he.a = ent[0], he.b = ent[1];
             if ((ent[0] || ent[1]) && ourPiece(he)) {  // another frame or mirror already there
-                g_wallWhy = "something is in the way on the wall";
+                g_wallWhy = "墙上有东西挡着";
                 if (g_wallLog) util::log("homes: wall check corner %d: one of your pieces is there", corner);
                 return false;
             }
             const float off = end[0] * n.x + end[1] * n.y - plane, dot = nrm[0] * n.x + nrm[1] * n.y;
             if (dot < 0.9f) {
-                g_wallWhy = "the wall isn't flat there";
+                g_wallWhy = "那面墙不平整";
                 if (g_wallLog) util::log("homes: wall check corner %d: normal dot %.2f", corner, dot);
                 return false;
             }
             lo = std::min(lo, off), hi = std::max(hi, off);
         }
     if (hi - lo > 0.03f) {
-        g_wallWhy = "the wall isn't flat there";
+        g_wallWhy = "那面墙不平整";
         if (g_wallLog) util::log("homes: wall check: corners %.3f to %.3f off the plane", lo, hi);
         return false;
     }
@@ -415,7 +415,7 @@ bool wallRoom(uint64_t key, Vector3 origin, float hd, const Entity& ignore, Vect
             return game::vec(origin.x + across.x * a + depth.x * cd + n.x * out, origin.y + across.y * a + depth.y * cd + n.y * out, origin.z + z);
         };
         if (solidOn(w(a0), w(a1), ignore)) {
-            g_wallWhy = "something is in the way on the wall";
+            g_wallWhy = "墙上有东西挡着";
             if (g_wallLog) util::log("homes: wall check face: %s", g_whyNoRoom.c_str());
             return false;
         }
@@ -615,21 +615,21 @@ void saveFurniture() {
 // was written by hand, and a hand-written BuckMe can make the game refuse bank transactions (ATM, store purchases charged to
 // BuckMe) until a reload. The old write is kept only for when the game's spending code isn't the expected one.
 bool pay(int64_t price, std::string* how) {
-    if (price <= 0) { *how = "free"; return true; }
+    if (price <= 0) { *how = "免费"; return true; }
     int64_t cash = 0, bal[4] = {};
     if (wallet::read(&cash) != wallet::Result::Ok) cash = 0;
     const bool game = wallet::debitSupported();
     if (game ? cash >= price : cash - price >= 1) {
         const wallet::Result r = game ? wallet::debit(wallet::Bucket::Wallet, price) : wallet::set(cash - price);
-        if (r == wallet::Result::Ok) { *how = "paid in cash"; return true; }
+        if (r == wallet::Result::Ok) { *how = "现金支付"; return true; }
         util::log("homes: cash %lld for %lld: %s; trying BuckMe", (long long)cash, (long long)price, wallet::text(r));
     }
-    if (wallet::balances(bal) != wallet::Result::Ok) { *how = "your money can't be read now"; return false; }
+    if (wallet::balances(bal) != wallet::Result::Ok) { *how = "暂时读不到你的钱"; return false; }
     const int64_t bank = bal[1];
-    if (game ? bank < price : bank - price < 1) { *how = util::fmt("not enough money: %s cash, %s in BuckMe", money(cash).c_str(), money(bank).c_str()); return false; }
+    if (game ? bank < price : bank - price < 1) { *how = util::fmt("钱不够：现金 %s，BuckMe %s", money(cash).c_str(), money(bank).c_str()); return false; }
     const wallet::Result r = game ? wallet::debit(wallet::Bucket::Bank, price) : wallet::set(bank - price, nullptr, nullptr, wallet::Bucket::Bank);
-    if (r != wallet::Result::Ok) { *how = std::string("BuckMe couldn't be charged: ") + wallet::text(r); return false; }
-    *how = "charged to BuckMe";
+    if (r != wallet::Result::Ok) { *how = std::string("BuckMe 扣款失败：") + wallet::text(r); return false; }
+    *how = "已从 BuckMe 扣除";
     return true;
 }
 // Into BuckMe. Worker fiber. Since 0.12.0 as the game's own deposit (wallet::creditBank): writing the bank number by hand
@@ -734,7 +734,7 @@ void strangerTick(double now) {
 }
 void enter(int i, bool rememberOutside) {
     if (i < 0) return;
-    if (PLAYER::GET_PLAYER_WANTED_LEVEL(game::me()) > 0) return util::notify("Lose the police first");
+    if (PLAYER::GET_PLAYER_WANTED_LEVEL(game::me()) > 0) return util::notify("先摆脱警察");
     Home& h = g_homes[size_t(i)];
     if (rememberOutside && g_ini.get("door." + h.id).empty()) {
         const Vector3 me = game::coords(game::me());
@@ -752,7 +752,7 @@ void enter(int i, bool rememberOutside) {
     r.heading = true, r.headingRad = layoutHeading(h, 0.f, s);
     if (!game::vehicle().valid()) teleport::go(r);
     else {
-        if (teleport::busy()) return util::notify("Still teleporting");
+        if (teleport::busy()) return util::notify("还在传送中");
         jobs::post("out of the car", [r] {
             const Ped me = game::me();
             const Vector3 beside = game::offset(game::vehicle(), -2.5f, 0.f, 0.f);
@@ -760,7 +760,7 @@ void enter(int i, bool rememberOutside) {
             WAIT(0);
             ENTITY::SET_ENTITY_COORDS_NO_OFFSET(me, beside, FALSE, FALSE, FALSE, -1.0f);
             for (int k = 0; k < 20 && PED::IS_PED_IN_ANY_VEHICLE(me, FALSE, FALSE, FALSE); ++k) WAIT(50);
-            if (PED::IS_PED_IN_ANY_VEHICLE(me, FALSE, FALSE, FALSE)) return util::notify("Get out of the car first");
+            if (PED::IS_PED_IN_ANY_VEHICLE(me, FALSE, FALSE, FALSE)) return util::notify("先下车");
             teleport::land(r);
         });
     }
@@ -868,12 +868,12 @@ bool partnerNear() {
 struct Chore { const char* name; uint32_t scenarios[3]; int wall; const char* item; const char* itemName; };  // wall: 1 face a wall, 0 middle of the room. Tried in order.
 // The game's own work animations (Animations > Work & Chores); most are made for men, so each job has fallbacks the game plays on women.
 const Chore kChores[] = {
-    {"Patch the wall", {0x9315BEADu, 0x4EDF0519u, 0xA1784D18u}, 1, "prop_am_toolbox_01a", "Toolbox"},          // Hammer Wall, Drill Wall, Inspect
-    {"Put up shelves", {0x4EDF0519u, 0x9315BEADu, 0xA1784D18u}, 1, "prop_am_tool_drill_01a", "Drill"},          // Drill Wall, Hammer Wall, Inspect
-    {"Mop the floor", {0x2BAB131Eu, 0x6013A401u, 0x6FCA9678u}, 0, "prop_am_mopbucket_01a", "Mop bucket"},           // Mop Floor Bucket #1 / #4, Grabber Arm Pickup Trash (women)
-    {"Sweep up", {0x359B2A4Bu, 0x5D59F505u, 0x6FCA9678u}, 0, "prop_am_tool_broom_01a", "Broom"},                // Straw Broom, Dustpan, Grabber
-    {"Clean the windows", {0x435A0DA1u, 0xBAE80858u, 0x0CD3EC7Bu}, 1, "prop_am_cleaning_trolley_01a", "Cleaning trolley"},       // Clean Window, Clean Bar (women too), Table Spray
-    {"Wipe down the counters", {0xC1B4D5A9u, 0x0CD3EC7Bu, 0xBAE80858u}, 1, "prop_am_bottle_spray_01a", "Spray bottle"},  // Clean Table, Table Spray, Clean Bar
+    {"补墙", {0x9315BEADu, 0x4EDF0519u, 0xA1784D18u}, 1, "prop_am_toolbox_01a", "工具箱"},          // Hammer Wall, Drill Wall, Inspect
+    {"装搁板", {0x4EDF0519u, 0x9315BEADu, 0xA1784D18u}, 1, "prop_am_tool_drill_01a", "电钻"},          // Drill Wall, Hammer Wall, Inspect
+    {"拖地", {0x2BAB131Eu, 0x6013A401u, 0x6FCA9678u}, 0, "prop_am_mopbucket_01a", "拖把桶"},           // Mop Floor Bucket #1 / #4, Grabber Arm Pickup Trash (women)
+    {"扫地", {0x359B2A4Bu, 0x5D59F505u, 0x6FCA9678u}, 0, "prop_am_tool_broom_01a", "扫帚"},                // Straw Broom, Dustpan, Grabber
+    {"擦窗户", {0x435A0DA1u, 0xBAE80858u, 0x0CD3EC7Bu}, 1, "prop_am_cleaning_trolley_01a", "清洁推车"},       // Clean Window, Clean Bar (women too), Table Spray
+    {"擦台面", {0xC1B4D5A9u, 0x0CD3EC7Bu, 0xBAE80858u}, 1, "prop_am_bottle_spray_01a", "喷雾瓶"},  // Clean Table, Table Spray, Clean Bar
 };
 const int kChoreCount = int(sizeof(kChores) / sizeof(kChores[0]));
 struct Task { int room; int chore; };
@@ -897,7 +897,7 @@ void markDone(Home& h, int i) {
     for (int k = 0; k < int(all.size()); ++k) n += taskDone(h, k);
     const int cond = 35 + (65 * n) / std::max(1, int(all.size()));
     g_ini.seti("cond." + h.id, cond);
-    if (n >= int(all.size())) g_ini.seti("fixer." + h.id, 0), util::notify("%s is all fixed up", h.label.c_str());
+    if (n >= int(all.size())) g_ini.seti("fixer." + h.id, 0), util::notify("%s 已全部翻修完毕", i18n::tr(h.label).c_str());
     saveIni();
 }
 // Where to stand for a task: a room's middle, or 0.6 m off one of its walls (which wall follows the task's number), facing it.
@@ -998,7 +998,7 @@ bool doChore(const Ped& who, const Chore& c, Vector3 at, float heading, double s
     while (util::now() < end) {
         WAIT(250);
         if (!game::exists(who)) return false;
-        if (isPlayer && game::dist(game::coords(who), at) > 3.0f) { util::notify("Repair stopped"); return false; }
+        if (isPlayer && game::dist(game::coords(who), at) > 3.0f) { util::notify("翻修已停止"); return false; }
     }
     endChore(who);
     return true;
@@ -1077,9 +1077,9 @@ void startRepair(int hi, int ti) {
             ENTITY::SET_ENTITY_HEADING(p, ph);
             ENTITY::SET_ENTITY_VISIBLE(p, TRUE);
             startChore(p, kChores[all[size_t(pt)].chore]);
-            util::notify("%s: %s", partnerName().c_str(), kChores[all[size_t(pt)].chore].name);
+            util::notify("%s：%s", partnerName().c_str(), kChores[all[size_t(pt)].chore].name);
         }
-        util::notify("%s (room %d)", kChores[all[size_t(ti)].chore].name, all[size_t(ti)].room + 1);
+        util::notify("%s（%d 号房间）", kChores[all[size_t(ti)].chore].name, all[size_t(ti)].room + 1);
         const bool ok = doChore(game::me(), kChores[all[size_t(ti)].chore], at, hd, 14.0, true);
         if (pt >= 0) {
             const Ped p = partnerPed(false);
@@ -1089,14 +1089,14 @@ void startRepair(int hi, int ti) {
             }
             if (ok) markDone(h, pt);
         }
-        if (ok) { markDone(h, ti); util::notify("Done. %s is at %d%%", h.label.c_str(), condition(h)); }
+        if (ok) { markDone(h, ti); util::notify("完成。%s 的翻修进度 %d%%", i18n::tr(h.label).c_str(), condition(h)); }
         ui::refresh();
     });
 }
 
 // ---- furniture ----
 bool makePiece(Piece* p, std::string* why) {
-    if (!game::loadModel(p->key, 8000)) { *why = "the game has no model of that name"; return false; }
+    if (!game::loadModel(p->key, 8000)) { *why = "游戏里没有这个名称的模型"; return false; }
     Entity e;
     const bool ok = vspawn::object(p->key, p->at, &e, why);
     game::releaseModel(p->key);
@@ -1122,19 +1122,19 @@ void putPiece(Piece* p) {
 }
 void buyPiece(const Furn f) {
     const int hi = homeYouAreIn();
-    if (hi < 0 || !owned(g_homes[size_t(hi)])) return util::notify("Go inside one of your homes first");
+    if (hi < 0 || !owned(g_homes[size_t(hi)])) return util::notify("请先进入你名下的一处住宅");
     jobs::post("buy furniture", [f, hi] {
         std::string how;
         Piece p;
         p.home = g_homes[size_t(hi)].id, p.model = f.model, p.label = f.label, p.key = util::modelKey(f.model), p.price = f.price;
         p.at = floorAhead(g_ahead), p.heading = game::heading(game::me()) + 3.14159f;
         p.stored = true;  // into the home's storage: Rearrange House (the phone) puts it where you want it
-        if (!game::loadModel(p.key, 8000)) return util::notify("%s: the game has no model of that name", f.label.c_str());
+        if (!game::loadModel(p.key, 8000)) return util::notify("%s：游戏里没有这个名称的模型", i18n::tr(f.label).c_str());
         game::releaseModel(p.key);
         if (!pay(f.price, &how)) return util::notify("%s", how.c_str());
         g_pieces.push_back(p);
         saveFurniture();
-        util::notify("%s bought (%s, %s). It's in storage: open Rearrange House on the phone to place it", f.label.c_str(), money(f.price).c_str(), how.c_str());
+        util::notify("%s 已购入（%s，%s）。已放入储物间：打开手机上的“布置房屋”来摆放", i18n::tr(f.label).c_str(), money(f.price).c_str(), how.c_str());
         ui::refresh();
     });
 }
@@ -1144,7 +1144,7 @@ bool hangAhead(Piece& p) {
     if (!hangable(p)) return false;
     const Ped me = game::me();
     Vector3 at, n;
-    if (!wallOn(game::offset(me, 0.f, 0.f, 0.55f), game::offset(me, 0.f, 1.6f, 0.55f), p.e, &at, &n)) { g_wallWhy = "no wall in front of you"; return false; }
+    if (!wallOn(game::offset(me, 0.f, 0.f, 0.55f), game::offset(me, 0.f, 1.6f, 0.55f), p.e, &at, &n)) { g_wallWhy = "你面前没有墙"; return false; }
     Vector3 o;
     float hd = 0;
     for (const int side : {-1, 1}) {  // the game's frames face their model's -y / -x (seen 2026-12-16); else the side with room
@@ -1177,7 +1177,7 @@ void turnRound(Piece& p) {
     ENTITY::SET_ENTITY_COORDS_NO_OFFSET(p.e, o, FALSE, FALSE, FALSE, 0.f);
     ENTITY::SET_ENTITY_HEADING(p.e, hd);
     saveFurniture();
-    util::notify("%s turned round", p.label.c_str());
+    util::notify("%s 已转向", i18n::tr(p.label).c_str());
 }
 // Picking a piece up: it's held in front of you while you walk; Put Down sets it on the floor where you stand.
 // ---- things standing on a piece go with it (2026-12-16): a lamp on a table, a vase on a dresser ----
@@ -1260,7 +1260,7 @@ void pickUp(int i) {
     jobs::post("pick up", [i] {
         if (i < 0 || i >= int(g_pieces.size())) return;
         Piece& p = g_pieces[size_t(i)];
-        if (!game::exists(p.e)) return util::notify("That piece isn't here");
+        if (!game::exists(p.e)) return util::notify("这件家具不在这里");
         const Ped me = game::me();
         ENTITY::FREEZE_ENTITY_POSITION(p.e, FALSE);
         ENTITY::SET_ENTITY_COLLISION(p.e, FALSE, FALSE, FALSE);
@@ -1273,8 +1273,8 @@ void pickUp(int i) {
         if (carry) TASK::TASK_START_SCENARIO_IN_PLACE_HASH(me, carry, -1, TRUE, 0, -1.0f, FALSE);
         g_carrying = i;
         gatherRiders(i);
-        if (!g_riders.empty()) util::notify("Carrying %s and what's on it: walk to where it goes, then Put Down", p.label.c_str());
-        else util::notify("Carrying %s: walk to where it goes, then Put Down", p.label.c_str());
+        if (!g_riders.empty()) util::notify("正搬着 %s 和上面的东西：走到要放的位置，然后按“放下”", i18n::tr(p.label).c_str());
+        else util::notify("正搬着 %s：走到要放的位置，然后按“放下”", i18n::tr(p.label).c_str());
         ui::refresh();
     });
 }
@@ -1288,7 +1288,7 @@ void putDown() {
             TASK::CLEAR_PED_TASKS(game::me(), TRUE, FALSE);
             g_selPiece = g_carrying, g_carrying = -1;
             saveFurniture();
-            util::notify("%s hung on the wall", p.label.c_str());
+            util::notify("%s 已挂到墙上", i18n::tr(p.label).c_str());
             return ui::refresh();
         }
         if (game::exists(p.e)) {
@@ -1301,8 +1301,8 @@ void putDown() {
             const Home* in = nullptr;
             for (const Home& h : g_homes) if (h.id == p.home) in = &h;
             if (!nearestRoom(p.key, &at, hd, p.e, 1.05f, in)) {
-                if (!g_noRoomWhy.empty()) util::notify("Not here: %s", g_noRoomWhy.c_str());
-                else util::notify("No room here for %s: walk to a clearer spot", p.label.c_str());
+                if (!g_noRoomWhy.empty()) util::notify("不能放这里：%s", g_noRoomWhy.c_str());
+                else util::notify("这里放不下 %s：走到更宽敞的位置", i18n::tr(p.label).c_str());
                 return;
             }
             ENTITY::DETACH_ENTITY(p.e, TRUE, FALSE);
@@ -1320,8 +1320,8 @@ void putDown() {
         g_selPiece = g_carrying;
         g_carrying = -1;
         saveFurniture();
-        if (riders) util::notify("%s put down, with what was on it", p.label.c_str());
-        else util::notify("%s put down", p.label.c_str());
+        if (riders) util::notify("%s 已放下（连同上面的东西）", i18n::tr(p.label).c_str());
+        else util::notify("%s 已放下", i18n::tr(p.label).c_str());
         ui::refresh();
     });
 }
@@ -1341,7 +1341,7 @@ void sleepHere() {
         PED::_RESTORE_PED_STAMINA(me, 100.f);
         WAIT(2000);
         TASK::CLEAR_PED_TASKS(me, TRUE, FALSE);
-        util::notify("Slept 8 hours. It's %02d:00", CLOCK::GET_CLOCK_HOURS());
+        util::notify("睡了 8 小时。现在是 %02d:00", CLOCK::GET_CLOCK_HOURS());
     });
 }
 void safeMove(int hi, bool deposit) {
@@ -1349,7 +1349,7 @@ void safeMove(int hi, bool deposit) {
         Home& h = g_homes[size_t(hi)];
         const std::string key = "safe." + h.id;
         int64_t inSafe = _atoi64(g_ini.get(key, "0").c_str()), cash = 0;
-        if (wallet::read(&cash) != wallet::Result::Ok) return util::notify("Your cash can't be read now");
+        if (wallet::read(&cash) != wallet::Result::Ok) return util::notify("暂时读不到你的现金");
         int64_t amt = kSafeValues[g_safeAmount];
         // Both ways through the game's own transactions where it can (v1.11): a hand-written number is kept only as the fallback.
         const bool game = wallet::debitSupported();
@@ -1357,21 +1357,21 @@ void safeMove(int hi, bool deposit) {
             const int64_t most = game ? cash : cash - 1;  // the hand-written way can't empty the wallet (no cash item left to write)
             if (amt < 0) amt = most;
             amt = std::min(amt, most);
-            if (amt <= 0) return util::notify("No cash to put in");
+            if (amt <= 0) return util::notify("没有现金可存入");
             const wallet::Result r = game ? wallet::debit(wallet::Bucket::Wallet, amt, nullptr, nullptr, true) : wallet::set(cash - amt);
-            if (r != wallet::Result::Ok) return util::notify("Your cash couldn't be changed");
+            if (r != wallet::Result::Ok) return util::notify("现金数额修改失败");
             inSafe += amt;
         } else {
             if (amt < 0) amt = inSafe;
             amt = std::min({amt, inSafe, wallet::kWalletCap - cash});
-            if (amt <= 0) return util::notify(inSafe ? "Your wallet is full ($20,000)" : "The safe is empty");
+            if (amt <= 0) return util::notify(inSafe ? "钱包已满（$20,000）" : "保险箱是空的");
             // The game's own pay-in (it works from $0 too); the hand-written way only when that can't run
             const wallet::Result r = game || cash <= 0 ? wallet::credit(game::me(), amt) : wallet::set(cash + amt);
-            if (r != wallet::Result::Ok) return util::notify("Your cash couldn't be changed");
+            if (r != wallet::Result::Ok) return util::notify("现金数额修改失败");
             inSafe -= amt;
         }
         g_ini.set(key, std::to_string(inSafe)), saveIni();
-        util::notify("%s %s. In the safe: %s", deposit ? "Put in" : "Took out", money(amt).c_str(), money(inSafe).c_str());
+        util::notify("%s %s。保险箱内：%s", deposit ? "已存入" : "已取出", money(amt).c_str(), money(inSafe).c_str());
         ui::refresh();
     });
 }
@@ -1381,8 +1381,8 @@ void clearHomeThings(const std::string& id);  // its safe and job items, out of 
 void buy(int i, bool asFixer) {
     jobs::post("buy home", [i, asFixer] {
         Home& h = g_homes[size_t(i)];
-        if (owned(h)) return util::notify("You own it already");
-        if (h.mission) return util::notify("Not for sale: a story mission takes place there");
+        if (owned(h)) return util::notify("你已经拥有它了");
+        if (h.mission) return util::notify("不出售：那里是剧情任务地点");
         const int64_t price = asFixer ? h.price * 60 / 100 : h.price;
         std::string how;
         if (!pay(price, &how)) return util::notify("%s", how.c_str());
@@ -1392,7 +1392,7 @@ void buy(int i, bool asFixer) {
         saveIni();
         dropBlip(h);
         updateBlips();
-        util::notify("You bought %s for %s (%s)%s", h.label.c_str(), money(price).c_str(), how.c_str(), asFixer ? ". It needs work: its tools are inside, use them to fix it up" : "");
+        util::notify("已买下 %s：%s（%s）%s", i18n::tr(h.label).c_str(), money(price).c_str(), how.c_str(), asFixer ? "。房子需要翻修：工具就在屋里，用它们来修缮" : "");
         ui::refresh();
     });
 }
@@ -1420,8 +1420,8 @@ void sell(int i) {
         updateBlips();
         garages::homeSold(h.id);  // its garage, if it has one, goes with it
         g_selPiece = -1;
-        util::notify("Sold %s: %s back to BuckMe%s%s", h.label.c_str(), money(back).c_str(), furn ? util::fmt(", %s of it for the furniture", money(furn).c_str()).c_str() : "",
-                     safe ? util::fmt(" (and %s from its safe)", money(safe).c_str()).c_str() : "");
+        util::notify("已售出 %s：%s 退回 BuckMe%s%s", i18n::tr(h.label).c_str(), money(back).c_str(), furn ? util::fmt("，其中家具折价 %s", money(furn).c_str()).c_str() : "",
+                     safe ? util::fmt("（另有保险箱里的 %s）", money(safe).c_str()).c_str() : "");
         ui::refresh();
     });
 }
@@ -1460,13 +1460,13 @@ void homePage(ui::Menu& m) {
     m.action("Set Front Door Here", "Stand outside where you want to come out (by the front door, the driveway...) and press this.", [hi] {
         Home& hh = g_homes[size_t(hi)];
         const Vector3 me = game::coords(game::me());
-        if (game::dist(me, hh.origin) > 80.f) return util::notify("Stand outside the home first");
+        if (game::dist(me, hh.origin) > 80.f) return util::notify("请先站到住宅外面");
         g_ini.set("door." + hh.id, util::fmt("%.2f,%.2f,%.2f,%.3f", me.x, me.y, me.z, game::heading(game::me()))), saveIni();
-        util::notify("Front door set");
+        util::notify("前门已设置");
     });
     m.action("Sell", "Sells it back for 70% of what you paid, and half of what its furniture cost (to BuckMe); cash left in its safe comes too. Press twice.", [hi] {
         static double armed = 0;
-        if (util::now() - armed > 4.0) { armed = util::now(); return util::notify("Press Sell again to sell %s", g_homes[size_t(hi)].label.c_str()); }
+        if (util::now() - armed > 4.0) { armed = util::now(); return util::notify("再按一次“出售”即可卖掉 %s", i18n::tr(g_homes[size_t(hi)].label).c_str()); }
         armed = 0;
         sell(hi);
     });
@@ -1500,7 +1500,7 @@ int buildMenu() {
             m.link("Safe", g_safe, "Cash kept here.", [hi] { g_cur = hi; });
             m.action(util::fmt("Bring %s Home", partnerName().c_str()), "Your partner comes in and stays with you; helps with repairs.", [] {
                 jobs::post("partner", [] { const Ped p = partnerPed(true);
-                util::notify(game::exists(p) ? "%s is here" : "%s can't come now: the game keeps the other lead out of the world in free roam", partnerName().c_str()); });
+                util::notify(game::exists(p) ? "%s 就在这里" : "%s 现在来不了：自由模式下游戏把另一位主角挡在世界之外", partnerName().c_str()); });
             });
             m.action("Leave Home", "Out the front door.", [hi] { leave(hi); });
         } else if (in >= 0) {
@@ -1592,9 +1592,9 @@ int buildMenu() {
         if (!fixer(h)) { m.info("Nothing to fix", "This home is in good shape."); return; }
         if (homeYouAreIn() != hi) { m.action("Go Home", "Repairs are done inside.", [hi] { enter(hi, false); }); return; }
         m.action("Do The Next Job", util::fmt("Starts the next unfinished job (about 15 s; walk off to stop). With %s home, they take another job at the same time.",
-                 partnerName().c_str()), [hi] { const int t = nextTask(g_homes[size_t(hi)], -1); if (t < 0) return util::notify("Nothing left"); startRepair(hi, t); });
+                 partnerName().c_str()), [hi] { const int t = nextTask(g_homes[size_t(hi)], -1); if (t < 0) return util::notify("没有剩下的工作了"); startRepair(hi, t); });
         m.action(util::fmt("Bring %s Home", partnerName().c_str()), "Two pairs of hands: every job you start, they do one too.", [] {
-            jobs::post("partner", [] { const Ped p = partnerPed(true); util::notify(game::exists(p) ? "%s is here" : "%s can't come now", partnerName().c_str()); });
+            jobs::post("partner", [] { const Ped p = partnerPed(true); util::notify(game::exists(p) ? "%s 就在这里" : "%s 现在来不了", partnerName().c_str()); });
         });
         const std::vector<Task> all = tasksOf(h);
         for (int k = 0; k < int(all.size()); ++k) {
@@ -1642,7 +1642,7 @@ int buildMenu() {
                         g_pieces.erase(g_pieces.begin() + g_selPiece);
                         g_selPiece = -1;
                         saveFurniture();
-                        util::notify("Sold");
+                        util::notify("已售出");
                         ui::refresh();
                     }
                 });
@@ -1760,16 +1760,16 @@ bool keepsWayClear(uint64_t key, Vector3 at, float hd, int /*self*/) {
     for (const Spot& sp : g_spots) {
         float need = 0;
         const char* what = "";
-        if (sp.kind == Use::DoorOut) need = 0.7f, what = "where you come in";
-        else if (sp.kind == Use::Safe) need = 0.9f, what = "the safe";
-        else if (sp.kind == Use::Job) need = 0.6f, what = "a repair job's tool";
+        if (sp.kind == Use::DoorOut) need = 0.7f, what = "进门的位置";
+        else if (sp.kind == Use::Safe) need = 0.9f, what = "保险箱";
+        else if (sp.kind == Use::Job) need = 0.6f, what = "翻修工具";
         else continue;
         if (std::fabs(sp.at.z - (at.z + b.z0)) > 2.2f) continue;  // another floor
         // the spot in the piece's own axes, then its distance to the footprint
         const float dx = sp.at.x - at.x, dy = sp.at.y - at.y;
         const float lx = dx * cs + dy * sn, ly = -dx * sn + dy * cs;
         const float ex = std::max({b.x0 - lx, 0.f, lx - b.x1}), ey = std::max({b.y0 - ly, 0.f, ly - b.y1});
-        if (std::hypot(ex, ey) < need) { g_noRoomWhy = std::string("it would block ") + what; return false; }
+        if (std::hypot(ex, ey) < need) { g_noRoomWhy = std::string("会挡住") + what; return false; }
     }
     return true;
 }
@@ -1923,7 +1923,7 @@ void sleepInBed(const Bed b) {
         ENTITY::SET_ENTITY_COORDS_NO_OFFSET(me, from, FALSE, FALSE, FALSE, -1.0f);
         ENTITY::SET_ENTITY_HEADING(me, fromHd);
         util::log("homes: slept: lay at %.2f %.2f %.2f (bed top %.2f), %.2f at the end; back up at %.2f %.2f %.2f", lay.x, lay.y, lay.z, top.z, woke.z, from.x, from.y, from.z);
-        util::notify(hours == 3 ? "Napped. It's %02d:00" : "Good morning. It's %02d:00", CLOCK::GET_CLOCK_HOURS());
+        util::notify(hours == 3 ? "小睡了一会儿。现在是 %02d:00" : "早上好。现在是 %02d:00", CLOCK::GET_CLOCK_HOURS());
     });
 }
 // ---- sitting on chairs and sofas, yours and the house's own (2026-12-16) ----
@@ -2088,34 +2088,34 @@ bool wardrobeWords(const std::string& name, std::string* label, std::string* tap
     if (lead.empty()) return false;
     const std::vector<int> v = savedOutfits(lead);
     const std::vector<uint32_t> nw = newPieces(lead);
-    *label = name + (v.empty() ? "" : util::fmt(" · %zu outfit%s", v.size(), v.size() == 1 ? "" : "s"));
+    *label = i18n::tr(name) + (v.empty() ? "" : util::fmt(" · %zu 套穿搭", v.size()));
     hold->clear();
-    if (!nw.empty()) *tap = "Put on " + pieceName(nw.front()) + " (new)";
+    if (!nw.empty()) *tap = "穿上 " + pieceName(nw.front()) + "（新）";
     else if (!v.empty()) {
         const int k = nextOutfit(lead);
         const std::string t = outfitTitle(wd().get(util::fmt("%s.%d", lead.c_str(), k)));
-        *tap = util::fmt("Wear outfit %d", k) + (t.empty() ? "" : ": " + t);
+        *tap = util::fmt("换上穿搭 %d", k) + (t.empty() ? "" : "：" + t);
     } else {
-        *tap = "Save this outfit";
+        *tap = "保存当前穿搭";
         return true;
     }
     const int slot = saveSlot(lead);
-    *hold = int(v.size()) < kOutfits ? "Save this outfit" : util::fmt("Save over outfit %d", slot);
+    *hold = int(v.size()) < kOutfits ? "保存当前穿搭" : util::fmt("覆盖保存到穿搭 %d", slot);
     return true;
 }
 // E (tap) / hold at a wardrobe. Returns what happened, for the dev command.
 std::string useWardrobe(bool hold) {
     const std::string lead = leadKey();
-    if (lead.empty()) { util::notify("Only Jason or Lucia change clothes here"); return "not Jason or Lucia"; }
+    if (lead.empty()) { util::notify("只有杰森或露西娅能在这里换衣服"); return "not Jason or Lucia"; }
     const std::vector<int> v = savedOutfits(lead);
     std::vector<uint32_t> nw = newPieces(lead);
     if (hold || (v.empty() && nw.empty())) {
         const std::string list = wardrobe::outfitNow();
-        if (list.empty()) { util::notify("The wardrobe couldn't tell what %s is wearing", leadLabel(lead).c_str()); return "couldn't read the outfit"; }
+        if (list.empty()) { util::notify("衣柜读不出 %s 身上穿的是什么", leadLabel(lead).c_str()); return "couldn't read the outfit"; }
         for (int n : v)
             if (wardrobe::outfitClothes(wd().get(util::fmt("%s.%d", lead.c_str(), n))) == wardrobe::outfitClothes(list)) {  // the same clothes
                 wd().seti(lead + ".last", n), wdSave();
-                util::notify("That's outfit %d already", n);
+                util::notify("这已经是穿搭 %d 了", n);
                 return util::fmt("already outfit %d", n);
             }
         const int slot = saveSlot(lead);
@@ -2124,7 +2124,7 @@ std::string useWardrobe(bool hold) {
         wdSave();
         const std::string t = outfitTitle(list);
         util::log("homes: wardrobe: %s saved outfit %d (%s): %s", leadLabel(lead).c_str(), slot, t.c_str(), list.c_str());
-        util::notify("Saved as outfit %d in %s's wardrobe%s", slot, leadLabel(lead).c_str(), t.empty() ? "" : (": " + t).c_str());
+        util::notify("已保存为穿搭 %d，存入%s的衣柜%s", slot, leadLabel(lead).c_str(), t.empty() ? "" : ("：" + t).c_str());
         return util::fmt("saved outfit %d", slot);
     }
     if (!nw.empty()) {
@@ -2204,7 +2204,7 @@ void sitOnSeat(Entity e, std::string label) {
         const Ped me = game::me();
         Vector3 at;
         float hd = 0;
-        if (!seatPose(e, game::modelOf(e), game::coords(e), game::heading(e), game::coords(me), &at, &hd)) return util::notify("Can't sit there");
+        if (!seatPose(e, game::modelOf(e), game::coords(e), game::heading(e), game::coords(me), &at, &hd)) return util::notify("那里坐不了");
         const uint32_t sc = uint32_t(strtoul(g_ini.get("sit_scenario", "2D54E64B").c_str(), nullptr, 16));  // Sit Sofa Middle
         g_sitFrom = game::coords(me);
         TASK::CLEAR_PED_TASKS_IMMEDIATELY(me, FALSE, TRUE);
@@ -2296,17 +2296,17 @@ void rebuildSpots(double now) {
         if (!owned(h)) continue;
         if (in == i) {
             const int s = turnSign(h) ? turnSign(h) : 1;
-            g_spots.push_back({Use::DoorOut, inside(h, s), 1.6f, i, 0, "Front door", "Go outside", ""});
+            g_spots.push_back({Use::DoorOut, inside(h, s), 1.6f, i, 0, "前门", "出门", ""});
             keepSafe(h);
             Vector3 sa; float shd;
             if (safeSpot(h, &sa, &shd)) {
                 const int64_t inSafe = _atoi64(g_ini.get("safe." + h.id, "0").c_str());
-                g_spots.push_back({Use::Safe, game::vec(sa.x, sa.y, sa.z + 0.5f), 1.5f, i, 0, "Safe: " + money(inSafe), "Put your cash in", inSafe ? "Take cash out" : ""});
+                g_spots.push_back({Use::Safe, game::vec(sa.x, sa.y, sa.z + 0.5f), 1.5f, i, 0, "保险箱：" + money(inSafe), "存入现金", inSafe ? "取出" : ""});
             }
             if (g_bedsFor != h.id || now - g_bedsAt > 3.0) findBeds(i), g_bedsAt = now;
             for (int b = 0; b < int(g_beds.size()); ++b) {
-                Spot sp{Use::Bed, g_beds[size_t(b)].at, 2.2f, i, b, "Bed", CLOCK::GET_CLOCK_HOURS() >= 20 || CLOCK::GET_CLOCK_HOURS() < 6 ? "Sleep till morning" : "Take a nap", ""};
-                if (g_carrying < 0 && g_beds[size_t(b)].piece >= 0) sp.hold = "Move it", sp.piece = g_beds[size_t(b)].piece;  // your own bed: it moves like other furniture
+                Spot sp{Use::Bed, g_beds[size_t(b)].at, 2.2f, i, b, "床", CLOCK::GET_CLOCK_HOURS() >= 20 || CLOCK::GET_CLOCK_HOURS() < 6 ? "睡到早上" : "小睡一会儿", ""};
+                if (g_carrying < 0 && g_beds[size_t(b)].piece >= 0) sp.hold = "搬走它", sp.piece = g_beds[size_t(b)].piece;  // your own bed: it moves like other furniture
                 g_spots.push_back(sp);
             }
             if (fixer(h)) {
@@ -2370,15 +2370,15 @@ void rebuildSpots(double now) {
                     const std::string key = h.id + "#" + std::to_string(j.first);
                     if (taskDone(h, j.first)) { if (g_jobItems.count(key)) game::deleteEntity(g_jobItems[key]), g_jobItems.erase(key); continue; }
                     if (!g_working) putOutItem(key, c.item, j.second, float(j.first) * 1.3f);
-                    g_spots.push_back({Use::Job, j.second, 1.4f, i, j.first, std::string(c.itemName) + ": " + c.name, c.name, ""});
+                    g_spots.push_back({Use::Job, j.second, 1.4f, i, j.first, std::string(c.itemName) + "：" + c.name, c.name, ""});
                 }
             }
-            if (g_carrying >= 0) g_spots.push_back({Use::PutDown, me, 99.f, i, 0, "", "Put it down here", ""});
+            if (g_carrying >= 0) g_spots.push_back({Use::PutDown, me, 99.f, i, 0, "", "放在这里", ""});
             else {
                 bool seatMine = false;
                 for (const Piece& pc : g_pieces) seatMine = seatMine || (game::exists(pc.e) && pc.e == g_seatedEnt);
                 if (game::exists(g_seatedEnt) && !seatMine) {  // sitting on one of the house's seats: getting up is always on offer
-                    Spot sp{Use::HouseSeat, me, 1.6f, i, -1, build::houseName(game::modelOf(g_seatedEnt)), "Stand up", ""};
+                    Spot sp{Use::HouseSeat, me, 1.6f, i, -1, build::houseName(game::modelOf(g_seatedEnt)), "起身", ""};
                     if (sp.label == "The house's own") sp.label = "Seat";
                     sp.e = g_seatedEnt;
                     g_spots.push_back(sp);
@@ -2398,16 +2398,16 @@ void rebuildSpots(double now) {
                         !leadKey().empty()) {  // the house's own wardrobe or chest of drawers
                         std::string nm = build::houseName(game::modelOf(se));
                         for (char& c : nm) c = char(tolower((unsigned char)c));
-                        g_spots.push_back(wardrobeSpot(game::vec(end[0], end[1], end[2]), i, -1, se, nm.find("drawer") != std::string::npos ? "Chest of drawers" : "Wardrobe"));
+                        g_spots.push_back(wardrobeSpot(game::vec(end[0], end[1], end[2]), i, -1, se, nm.find("drawer") != std::string::npos ? "五斗柜" : "衣柜"));
                     } else if (!mine && !seatedOn(se) && game::exists(se) && ENTITY::IS_ENTITY_AN_OBJECT(se) && ENTITY::IS_ENTITY_VISIBLE(se) && seatKeys().count(game::modelOf(se))) {
                         const std::string nm = build::houseName(game::modelOf(se));
-                        Spot sp{Use::HouseSeat, game::vec(end[0], end[1], end[2]), 1.6f, i, -1, nm == "The house's own" ? "Seat" : nm, seatedOn(se) ? "Stand up" : "Sit down", ""};
+                        Spot sp{Use::HouseSeat, game::vec(end[0], end[1], end[2]), 1.6f, i, -1, nm == "The house's own" ? "Seat" : nm, seatedOn(se) ? "起身" : "坐下", ""};
                         sp.e = se;
                         g_spots.push_back(sp);
                     } else if (!mine && game::exists(se) && ENTITY::IS_ENTITY_AN_OBJECT(se) && ENTITY::IS_ENTITY_VISIBLE(se) && bedKeys().count(game::modelOf(se))) {
                         // the house's own bed (2026-12-18: only beds you bought could be slept in, though the house's chairs could be sat on)
-                        Spot sp{Use::Bed, game::vec(end[0], end[1], end[2]), 2.2f, i, -1, "Bed",
-                                CLOCK::GET_CLOCK_HOURS() >= 20 || CLOCK::GET_CLOCK_HOURS() < 6 ? "Sleep till morning" : "Take a nap", ""};
+                        Spot sp{Use::Bed, game::vec(end[0], end[1], end[2]), 2.2f, i, -1, "床",
+                                CLOCK::GET_CLOCK_HOURS() >= 20 || CLOCK::GET_CLOCK_HOURS() < 6 ? "睡到早上" : "小睡一会儿", ""};
                         sp.e = se;
                         g_spots.push_back(sp);
                     }
@@ -2420,17 +2420,17 @@ void rebuildSpots(double now) {
                             g_spots.push_back(wardrobeSpot(g_pieces[size_t(k)].at, i, k, g_pieces[size_t(k)].e, g_pieces[size_t(k)].label));
                         else if (isSeat(g_pieces[size_t(k)]))  // a chair or sofa: sit on it; hold to move it
                             g_spots.push_back({Use::Piece, seatedOn(g_pieces[size_t(k)].e) ? me : g_pieces[size_t(k)].at, 1.6f, i, k, g_pieces[size_t(k)].label,  // sitting: on you
-                                               seatedOn(g_pieces[size_t(k)].e) ? "Stand up" : "Sit down", "Pick up and move"});
+                                               seatedOn(g_pieces[size_t(k)].e) ? "起身" : "坐下", "拾起并移动"});
                         else
-                            g_spots.push_back({Use::Piece, g_pieces[size_t(k)].at, 1.6f, i, k, g_pieces[size_t(k)].label, "Pick up and move",
-                                               hangable(g_pieces[size_t(k)]) ? "Turn it round" : ""});  // a frame may hang back to front
+                            g_spots.push_back({Use::Piece, g_pieces[size_t(k)].at, 1.6f, i, k, g_pieces[size_t(k)].label, "拾起并移动",
+                                               hangable(g_pieces[size_t(k)]) ? "把它转过来" : ""});  // a frame may hang back to front
         } else if (in < 0) {
             putAwayItems(h.id + "#");
             Vector3 d; float hd;
             if (doorOf(h, &d, &hd)) {
-                if (game::dist(me, d) < 60.f) g_spots.push_back({Use::DoorIn, d, 2.5f, i, 0, h.label, "Go inside", ""});
+                if (game::dist(me, d) < 60.f) g_spots.push_back({Use::DoorIn, d, 2.5f, i, 0, h.label, "进入", ""});
             } else if (game::dist(me, centre(h)) < 30.f) {
-                Spot sp{Use::DoorIn, centre(h), 30.f, i, 0, "Your home: " + h.label, "Go inside", ""};
+                Spot sp{Use::DoorIn, centre(h), 30.f, i, 0, util::fmt("你的住宅：%s", i18n::tr(h.label).c_str()), "进入", ""};
                 sp.heading = 1.f;  // no front door yet: the house looked at from anywhere near (where you stand becomes the door)
                 g_spots.push_back(sp);
             }
@@ -2694,9 +2694,9 @@ std::string homeLabel(const std::string& id) {
 
 void enterMode() {
     const int i = homeYouAreIn();
-    if (i < 0 || !owned(g_homes[size_t(i)])) { g_want = false; return util::notify("Rearrange House works inside a home of yours"); }
+    if (i < 0 || !owned(g_homes[size_t(i)])) { g_want = false; return util::notify("“布置房屋”要在你自己的住宅里使用"); }
     g_cam = CAM::CREATE_CAMERA(util::joaat("DEFAULT_SCRIPTED_CAMERA"), FALSE);
-    if (g_cam < 0) { g_want = false; return util::notify("Rearrange House: the game made no camera"); }
+    if (g_cam < 0) { g_want = false; return util::notify("布置房屋：游戏没能创建镜头"); }
     g_home = i;
     const Vector3 gp = CAM::GET_GAMEPLAY_CAM_COORD(), gr = CAM::GET_GAMEPLAY_CAM_ROT(2);
     const bool deg = game::rotUnitsKnown() ? game::rotIsDegrees() : (std::fabs(gr.x) > 3.2f || std::fabs(gr.z) > 6.4f);
@@ -2712,7 +2712,7 @@ void enterMode() {
     ENTITY::SET_ENTITY_VISIBLE(me, FALSE);
     g_on = true, g_want = false;
     g_tray = false, g_held = -1, g_presses.clear();
-    say("Rearranging " + g_homes[size_t(i)].label);
+    say("正在布置 " + i18n::tr(g_homes[size_t(i)].label));
 }
 void putBack();
 void leaveMode() {
@@ -2749,7 +2749,7 @@ void remember(int k, Vector3 from, float fromHd, bool stored) {
     if (g_undo.size() > 20) g_undo.erase(g_undo.begin());
 }
 void undo() {
-    if (g_undo.empty()) return say("Nothing to undo");
+    if (g_undo.empty()) return say("没有可撤销的操作");
     const Undo u = g_undo.back();
     g_undo.pop_back();
     for (const Was& w : u.moved) {
@@ -2778,7 +2778,7 @@ void undo() {
         ENTITY::FREEZE_ENTITY_POSITION(p.e, TRUE);
     }
     saveFurniture();
-    say("Undone: " + u.label + " is back as it was");
+    say("已撤销：" + i18n::tr(u.label) + " 已恢复原样");
 }
 
 void houseRiders(int k);
@@ -2807,13 +2807,13 @@ void takeOver(Entity e, bool thenHold, bool toStore, int rideOn = -1, int tintTo
         p.stored = true;
         g_pieces.push_back(p), g_gone.push_back(g);
         saveFurniture(), saveGone();
-        return say(p.label + " put in storage");
+        return say(i18n::tr(p.label) + " 已收入储物间");
     }
     g_busy = true;
     jobs::post("take over", [p, g, thenHold, rideOn]() mutable {
         g_busy = false;
         std::string why;
-        if (!makePiece(&p, &why)) return say(p.label + ": " + why);
+        if (!makePiece(&p, &why)) return say(i18n::tr(p.label) + "：" + why);
         if (game::exists(g.e)) hideObj(g.e);
         g_pieces.push_back(p), g_gone.push_back(g);
         saveFurniture(), saveGone();
@@ -2851,12 +2851,12 @@ void houseRiders(int k) {
 }
 void toStorage(int k) {
     Piece& p = g_pieces[size_t(k)];
-    if (g_ridersOf == k && !g_riders.empty()) say(std::to_string(g_riders.size()) + " thing(s) on it went to storage too"), releaseRiders(true);
+    if (g_ridersOf == k && !g_riders.empty()) say(std::to_string(g_riders.size()) + " 件上面的东西也收进了储物间"), releaseRiders(true);
     if (game::exists(p.e)) game::deleteEntity(p.e);
     p.e = Entity{}, p.stored = true;
     if (g_held == k) g_held = -1;
     saveFurniture();
-    say(p.label + " put in storage");
+    say(i18n::tr(p.label) + " 已收入储物间");
 }
 void takeOut(int k) {  // from storage to the crosshair, picked up (from another home's storage: it moves here)
     Piece& p = g_pieces[size_t(k)];
@@ -2873,7 +2873,7 @@ void takeOut(int k) {  // from storage to the crosshair, picked up (from another
         if (k >= int(g_pieces.size()) || g_pieces[size_t(k)].key != key) return;
         Piece& q = g_pieces[size_t(k)];
         std::string why;
-        if (!makePiece(&q, &why)) return say(q.label + ": " + why);
+        if (!makePiece(&q, &why)) return say(i18n::tr(q.label) + "：" + why);
         q.stored = false;
         if (g_on) hold(k, true);
     });
@@ -2894,7 +2894,7 @@ void putBack() {  // what's held goes back where it was (from storage: back in s
 }
 void place() {
     Piece& p = g_pieces[size_t(g_held)];
-    if (!g_heldOk) return say("No room here: point at a clearer spot");
+    if (!g_heldOk) return say("这里放不下：请指向更宽敞的位置");
     remember(g_held, g_heldFrom, g_heldFromHd, g_heldFromStore);
     if (game::exists(p.e)) {
         ENTITY::SET_ENTITY_COLLISION(p.e, TRUE, TRUE, 0);
@@ -2910,7 +2910,7 @@ void discard(int k) {  // from storage: yours sold for half, the house's thrown 
     g_pieces.erase(g_pieces.begin() + long(k));
     g_selPiece = -1, g_carrying = -1;
     saveFurniture();
-    say(p.house ? p.label + " thrown away" : p.label + " sold for " + money(p.price / 2));
+    say(p.house ? i18n::tr(p.label) + " 已丢弃" : i18n::tr(p.label) + " 已出售，得款 " + money(p.price / 2));
 }
 
 // The middle of a model's footprint, from its origin (some, like beds, have theirs at one end): the crosshair holds the
@@ -2958,7 +2958,7 @@ bool g_shop = false;
 int g_shopCat = 0, g_shopItem = 0, g_shopGen = 0;
 double g_shopWant = 0;  // when the chosen piece is shown (browsing quickly loads only the one you stop at)
 int g_shopSort = 0;     // 0 by name, 1 cheapest first, 2 dearest first (Y / Tab)
-const char* kShopSorts[] = {"by name", "cheapest first", "dearest first"};
+const char* kShopSorts[] = {"按名称", "价格从低到高", "价格从高到低"};
 std::vector<int> shopItems(int cat) {
     std::vector<int> v;
     if (cat < 0 || cat >= int(g_furnCats.size())) return v;
@@ -2982,7 +2982,7 @@ void shopPreview() {  // the chosen piece, at the crosshair, held
     jobs::post("buy preview", [p, gen]() mutable {
         if (gen != g_shopGen || !g_shop || !g_on) return;
         std::string why;
-        if (!makePiece(&p, &why)) return say(p.label + ": " + why);
+        if (!makePiece(&p, &why)) return say(i18n::tr(p.label) + "：" + why);
         if (gen != g_shopGen || !g_shop || !g_on) { game::deleteEntity(p.e); return; }
         g_pieces.push_back(p);
         hold(int(g_pieces.size()) - 1, true);
@@ -3007,7 +3007,7 @@ int shopThumb(const std::string& model) {
 }
 // Copy (The Sims' eyedropper): Buy opens on the piece under the crosshair, if the catalogue sells it
 void shopCopy() {
-    if (!game::exists(g_hover)) return say("Point at a piece of furniture to copy it");
+    if (!game::exists(g_hover)) return say("指向一件家具以复制它");
     const uint64_t key = game::modelOf(g_hover);
     for (int c = 0; c < int(g_furnCats.size()); ++c) {
         const std::vector<int> items = shopItems(c);
@@ -3018,10 +3018,10 @@ void shopCopy() {
                 return shopPreview();
             }
     }
-    say("The catalogue doesn't sell that piece");
+    say("目录里不卖这件家具");
 }
 void shopOpen() {
-    if (g_furnCats.empty()) return say("The furniture list is empty");
+    if (g_furnCats.empty()) return say("家具列表是空的");
     g_shop = true, g_tray = false;
     g_shopCat = std::clamp(g_shopCat, 0, int(g_furnCats.size()) - 1);
     shopPreview();
@@ -3034,7 +3034,7 @@ void shopClose() {
 }
 void shopBuy() {
     if (g_held < 0 || g_held >= int(g_pieces.size()) || !g_pieces[size_t(g_held)].buying) return;
-    if (!g_heldOk) return say("No room here: point at a clearer spot");
+    if (!g_heldOk) return say("这里放不下：请指向更宽敞的位置");
     Piece& p = g_pieces[size_t(g_held)];
     std::string how;
     if (!pay(p.price, &how)) return say(how);
@@ -3042,7 +3042,7 @@ void shopBuy() {
     const std::string label = p.label;
     const int price = p.price;
     place();
-    say(util::fmt("%s bought for %s (%s)", label.c_str(), money(price).c_str(), how.c_str()));
+    say(util::fmt("%s 已购入：%s（%s）", i18n::tr(label).c_str(), money(price).c_str(), how.c_str()));
     shopPreview();  // the same piece again, to place another
 }
 void shopKey(int vk, bool ok, bool del, bool back) {
@@ -3064,9 +3064,9 @@ void shopKey(int vk, bool ok, bool del, bool back) {
     if (vk == VK_TAB || vk == VK_GAMEPAD_Y) {
         g_shopSort = (g_shopSort + 1) % 3, g_shopItem = 0;
         dropPreview(), ++g_shopGen, g_shopWant = util::now() + 0.3;
-        return say(std::string("Sorted ") + kShopSorts[g_shopSort]);
+        return say(std::string("已排序：") + kShopSorts[g_shopSort]);
     }
-    if (del) return say("Not yours yet: A / Enter buys it");
+    if (del) return say("还不是你的：按 A / 回车购买");
     if (back || vk == 'F') return shopClose();
 }
 
@@ -3080,14 +3080,14 @@ void recolour() {
         OBJECT::SET_OBJECT_TINT_INDEX(p.e, p.tint);
         if (k != g_held) ENTITY::SET_ENTITY_COLLISION(p.e, TRUE, TRUE, 0), ENTITY::FREEZE_ENTITY_POSITION(p.e, TRUE);  // a new colour can leave it without
         if (!p.buying) saveFurniture();
-        return say(util::fmt("%s: colour %d of %d", p.label.c_str(), p.tint + 1, kTints));
+        return say(util::fmt("%s：颜色 %d / %d", i18n::tr(p.label).c_str(), p.tint + 1, kTints));
     }
     if (game::exists(g_hover)) {  // one of the house's own: a copy of it in its place becomes yours, in the next colour
         const int next = (std::max(0, OBJECT::GET_OBJECT_TINT_INDEX(g_hover)) + 1) % kTints;
         takeOver(g_hover, false, false, -1, next);
-        return say(util::fmt("%s: colour %d of %d", houseName(game::modelOf(g_hover)).c_str(), next + 1, kTints));
+        return say(util::fmt("%s：颜色 %d / %d", i18n::tr(houseName(game::modelOf(g_hover))).c_str(), next + 1, kTints));
     }
-    say("Point at a piece of furniture to colour it");
+    say("指向一件家具以更改颜色");
 }
 
 // The house's own things you moved or stored, in the home being rearranged
@@ -3128,7 +3128,7 @@ void resetHouse() {
     forgetHome(id);  // the originals shown again, and no longer hidden when the house loads
     g_undo.clear(), g_riders.clear(), g_ridersOf = -1, g_hoverPiece = -1, g_selPiece = -1, g_resetArmed = 0;
     saveFurniture();
-    say(util::fmt("%d of the house's own thing(s) back where the house had them", n) + (drop.empty() ? "" : util::fmt("; %d of yours set down on the floor", int(drop.size()))));
+    say(util::fmt("已把 %d 件房屋自带物品放回原位", n) + (drop.empty() ? "" : util::fmt("；另有 %d 件你的家具放到了地板上", int(drop.size()))));
 }
 
 void act(int vk) {
@@ -3166,10 +3166,10 @@ void act(int vk) {
     if (vk == 'G' || vk == VK_GAMEPAD_RIGHT_THUMBSTICK_BUTTON) return g_resetArmed = 0, shopCopy();
     if (vk == VK_HOME || vk == VK_GAMEPAD_DPAD_UP) {  // the house's things back, on a second press within 4 s
         const int n = houseMoved();
-        if (n == 0) return say("None of the house's own things have been moved");
+        if (n == 0) return say("房屋自带的物品没有被移动过");
         if (util::now() < g_resetArmed) return resetHouse();
         g_resetArmed = util::now() + 4.0;
-        return say(util::fmt("Press again to put %d of the house's own thing(s) back where the house had them", n));
+        return say(util::fmt("再按一次：把 %d 件房屋自带物品放回原位", n));
     }
     g_resetArmed = 0;
     if (ok) {
@@ -3183,7 +3183,7 @@ void act(int vk) {
         }
         else if (game::exists(g_hover)) takeOver(g_hover, false, true);
     } else if (trayKey) {
-        if (stored().empty()) say("Storage is empty: buy furniture on the phone, or put things away here");
+        if (stored().empty()) say("储物间是空的：用手机买家具，或在这里把东西收进来");
         else g_tray = true, g_traySel = std::clamp(g_traySel, 0, int(stored().size()) - 1);
     } else if (back) leaveMode();
 }
@@ -3213,8 +3213,8 @@ void draw() {
         if (game::worldToScreen(game::vec(c.x, c.y, c.z + 0.3f), &x, &y)) {
             const std::string name = g_hoverPiece >= 0 ? g_pieces[size_t(g_hoverPiece)].label : houseName(game::modelOf(g_hover));
             const bool yours = g_hoverPiece >= 0 && !g_pieces[size_t(g_hoverPiece)].house;
-            drawText(name.c_str(), x, y - 0.03f, 0.02f, 0xFFFFFFFF, 1);
-            drawText(yours ? "Yours" : "The house's", x, y - 0.006f, 0.014f, 0xFFFFFFB0, 1);
+            drawText(i18n::tr(name).c_str(), x, y - 0.03f, 0.02f, 0xFFFFFFFF, 1);
+            drawText(yours ? "你的" : "房屋自带", x, y - 0.006f, 0.014f, 0xFFFFFFB0, 1);
         }
     }
     std::string line;
@@ -3239,55 +3239,55 @@ void draw() {
             bankNow = wallet::balances(b) == wallet::Result::Ok ? b[1] : -1;
         }
         if (cash >= 0 || bankNow >= 0)
-            drawText(util::fmt("Cash %s      BuckMe %s", cash >= 0 ? money(cash).c_str() : "?", bankNow >= 0 ? money(bankNow).c_str() : "?").c_str(), 0.84f, 0.532f, 0.014f, 0xFFFFFF90, 2);
-        drawText(util::fmt("BUY      %s  (%d / %d)      %d / %d      %s",  g_furnCats.empty() ? "" : g_furnCats[size_t(g_shopCat)].c_str(), g_shopCat + 1, int(g_furnCats.size()),
+            drawText(util::fmt("现金 %s      BuckMe %s", cash >= 0 ? money(cash).c_str() : "?", bankNow >= 0 ? money(bankNow).c_str() : "?").c_str(), 0.84f, 0.532f, 0.014f, 0xFFFFFF90, 2);
+        drawText(util::fmt("购买      %s  （%d / %d）      %d / %d      %s",  g_furnCats.empty() ? "" : i18n::name("category", g_furnCats[size_t(g_shopCat)], g_furnCats[size_t(g_shopCat)]).c_str(), g_shopCat + 1, int(g_furnCats.size()),
                            items.empty() ? 0 : sel + 1, int(items.size()), kShopSorts[g_shopSort]).c_str(), 0.5f, 0.532f, 0.016f, 0xFFFFFFB0, 1);
         for (int o = -2; o <= 2; ++o) {
             const int k = sel + o;
             if (k < 0 || k >= int(items.size())) continue;
             const Furn& f = g_furn[size_t(items[size_t(k)])];
-            drawText(f.label.c_str(), 0.5f + float(o) * 0.14f, 0.71f, o == 0 ? 0.021f : 0.015f, o == 0 ? 0xFFFFFFFF : 0xFFFFFF90, 1);
+            drawText(i18n::tr(f.label).c_str(), 0.5f + float(o) * 0.14f, 0.71f, o == 0 ? 0.021f : 0.015f, o == 0 ? 0xFFFFFFFF : 0xFFFFFF90, 1);
             if (o == 0) drawText(money(f.price).c_str(), 0.5f, 0.745f, 0.018f, 0x9CF29CFF, 1);
         }
     }
-    if (g_busy) line = "One moment...";
-    else if (g_shop && g_held >= 0 && now_ - g_noRoomAt < 0.4) line = "No room there      Left / Right: piece      Up / Down: category      B / Esc: close";
-    else if (g_shop) line = "A / Enter: buy it and put it here      LB RB / Z X: turn      Left / Right: piece      Up / Down: category      Y / Tab: sort      B / Esc: close";
+    if (g_busy) line = "请稍候……";
+    else if (g_shop && g_held >= 0 && now_ - g_noRoomAt < 0.4) line = "这里放不下      左/右：家具      上/下：分类      B / Esc：关闭";
+    else if (g_shop) line = "A / 回车：买下并放在这里      LB RB / Z X：旋转      左/右：家具      上/下：分类      Y / Tab：排序      B / Esc：关闭";
     else if (g_tray) {
         const std::vector<int> st = stored();
         const int sel = std::clamp(g_traySel, 0, std::max(0, int(st.size()) - 1));
         drawRect(0.15f, 0.70f, 0.70f, 0.085f, 0x000000C0);
-        drawText(util::fmt("Storage  %d / %d", st.empty() ? 0 : sel + 1, int(st.size())).c_str(), 0.5f, 0.705f, 0.016f, 0xFFFFFFB0, 1);
+        drawText(util::fmt("储物  %d / %d", st.empty() ? 0 : sel + 1, int(st.size())).c_str(), 0.5f, 0.705f, 0.016f, 0xFFFFFFB0, 1);
         for (int o = -2; o <= 2; ++o) {
             const int k = sel + o;
             if (k < 0 || k >= int(st.size())) continue;
             const Piece& p = g_pieces[size_t(st[size_t(k)])];
-            const std::string t = p.label + (p.house ? "" : "");
+            const std::string t = i18n::tr(p.label);
             drawText(t.c_str(), 0.5f + float(o) * 0.14f, 0.735f, o == 0 ? 0.021f : 0.016f, o == 0 ? 0xFFFFFFFF : 0xFFFFFF90, 1);
-            if (o == 0 && p.home != g_homes[size_t(g_home)].id) drawText(("In " + homeLabel(p.home)).c_str(), 0.5f, 0.762f, 0.014f, 0x9CC8F2FF, 1);
+            if (o == 0 && p.home != g_homes[size_t(g_home)].id) drawText(util::fmt("位于 %s", i18n::tr(homeLabel(p.home)).c_str()).c_str(), 0.5f, 0.762f, 0.014f, 0x9CC8F2FF, 1);
         }
         if (!st.empty()) {
             const Piece& p = g_pieces[size_t(st[size_t(sel)])];
-            line = std::string("Left / Right: choose      A / Enter: place it      ") +
-                   (util::now() < g_discardArmed ? (p.house ? "X / Delete again: throw it away" : "X / Delete again: sell for " + money(p.price / 2))
-                                                 : (p.house ? "X / Delete: throw away" : "X / Delete: sell")) + "      B / Esc: close";
+            line = std::string("左/右：选择      A / 回车：摆放      ") +
+                   (util::now() < g_discardArmed ? (p.house ? "再按 X / Delete：丢弃" : "再按 X / Delete：出售，得款 " + money(p.price / 2))
+                                                 : (p.house ? "X / Delete：丢弃" : "X / Delete：出售")) + "      B / Esc：关闭";
         }
-    } else if (g_held >= 0 && now_ - g_noRoomAt < 0.4 && !g_noRoomWhy.empty()) line = "Not there: " + g_noRoomWhy + "      B / Esc: put it back";
-    else if (g_held >= 0 && now_ - g_noRoomAt < 0.4) line = "No room there: it stays where it last fit      Z X / LB RB: turn it      B / Esc: put it back";
+    } else if (g_held >= 0 && now_ - g_noRoomAt < 0.4 && !g_noRoomWhy.empty()) line = "不能放那里：" + g_noRoomWhy + "      B / Esc：放回原处";
+    else if (g_held >= 0 && now_ - g_noRoomAt < 0.4) line = "这里放不下：它会留在上次放得下的位置      Z X / LB RB：旋转      B / Esc：放回原处";
     else if (g_held >= 0 && g_aim.ok && std::fabs(g_aim.normal.z) < 0.3f && hangable(g_pieces[size_t(g_held)]))
-        line = "A / Enter / Click: hang it here      LB RB / Z X: flip it      X / Delete: to storage      B / Esc: put it back";
-    else if (g_held >= 0) line = "A / Enter / Click: put it here      LB RB / Z X: turn      V / D-pad left: colour      Ctrl: don't snap      X / Delete: to storage      B / Esc: put it back";
+        line = "A / 回车 / 点击：挂到这里      LB RB / Z X：翻面      X / Delete：收入储物间      B / Esc：放回原处";
+    else if (g_held >= 0) line = "A / 回车 / 点击：放到这里      LB RB / Z X：旋转      V / 十字键左：颜色      Ctrl：不吸附对齐      X / Delete：收入储物间      B / Esc：放回原处";
     else {
         const int n = int(stored().size());
-        line = (game::exists(g_hover) ? "A / Enter / Click: move it      V / D-pad left: colour      G / R3: buy another      X / Delete: put it in storage      " : "") +
-               util::fmt("F / D-pad right: buy      Y / Tab: storage (%d)      ", n) + (g_undo.empty() ? "" : "Backspace / D-pad down: undo      ") +
-               (util::now() < g_resetArmed ? "Home / D-pad up AGAIN: put the house's things back      " : houseMoved() > 0 ? "Home / D-pad up: the house's things back      " : "") + "B / Esc: done";
+        line = (game::exists(g_hover) ? "A / 回车 / 点击：移动它      V / 十字键左：颜色      G / R3：再买一件      X / Delete：收入储物间      " : "") +
+               util::fmt("F / 十字键右：购买      Y / Tab：储物间（%d）      ", n) + (g_undo.empty() ? "" : "Backspace / 十字键下：撤销      ") +
+               (util::now() < g_resetArmed ? "再按一次 Home / 十字键上：把房屋自带物品放回原位      " : houseMoved() > 0 ? "Home / 十字键上：把房屋自带物品放回原位      " : "") + "B / Esc：完成";
     }
     if (!line.empty()) {
         drawRect(0.10f, 0.80f, 0.80f, 0.045f, 0x000000A0);
         drawText(line.c_str(), 0.5f, 0.809f, 0.019f, 0xFFFFFFFF, 1);
     }
-    drawText("Fly: WASD / left stick    Up / down: Space, Q / RT, LT    Look: mouse / right stick    Shift: faster", 0.5f, 0.86f, 0.014f, 0xFFFFFF90, 1);
+    drawText("飞行：WASD / 左摇杆    上/下：空格、Q / RT、LT    视角：鼠标 / 右摇杆    Shift：加速", 0.5f, 0.86f, 0.014f, 0xFFFFFF90, 1);
     if (util::now() < g_msgUntil) {
         drawRect(0.30f, 0.08f, 0.40f, 0.04f, 0x000000A0);
         drawText(g_msg.c_str(), 0.5f, 0.088f, 0.018f, 0xFFFFFFFF, 1);
@@ -3305,7 +3305,7 @@ bool frame(double now) {
     if (g_want && !g_on) {
         if (PED::IS_PED_RUNNING_MOBILE_PHONE_TASK(game::me(), FALSE)) {  // starts once the phone is put away
             drawRect(0.30f, 0.08f, 0.40f, 0.04f, 0x000000A0);
-            drawText("Put the phone away (B, or R) to start rearranging", 0.5f, 0.088f, 0.018f, 0xFFFFFFFF, 1);
+            drawText("收起手机（B 或 R 键）以开始布置", 0.5f, 0.088f, 0.018f, 0xFFFFFFFF, 1);
             return false;
         }
         enterMode();
@@ -3398,7 +3398,7 @@ bool frame(double now) {
                 p.at = o, p.heading = hd, g_heldHd = hd, g_heldOk = true;
                 ENTITY::SET_ENTITY_COORDS_NO_OFFSET(p.e, o, FALSE, FALSE, FALSE, 0.f);
                 ENTITY::SET_ENTITY_HEADING(p.e, hd);
-            } else g_noRoomAt = now, g_noRoomWhy = g_wallWhy.empty() ? "no room on that wall" : g_wallWhy;
+            } else g_noRoomAt = now, g_noRoomWhy = g_wallWhy.empty() ? "那面墙上没有空间" : g_wallWhy;
         } else if (placeAt(&to) && game::exists(p.e)) {
             g_target = to;
             const auto mid = middleOf(p.key);  // the piece's middle under the crosshair, not its origin
@@ -3516,7 +3516,7 @@ void frame(double now) {
     }
     if (phone::tripWaiting() && PED::IS_PED_RUNNING_MOBILE_PHONE_TASK(game::me(), FALSE)) {
         drawRect(0.30f, 0.08f, 0.40f, 0.04f, 0x000000A0);
-        drawText("Put the phone away (B, or R) to go", 0.5f, 0.088f, 0.018f, 0xFFFFFFFF, 1);
+        drawText("收起手机（B 或 R 键）再出发", 0.5f, 0.088f, 0.018f, 0xFFFFFFFF, 1);
     }
     if (PED::IS_PED_RUNNING_MOBILE_PHONE_TASK(game::me(), FALSE) || otherMenuOpen() || g_working || ENTITY::IS_ENTITY_DEAD(game::me())) {  // their buttons then; at work
         g_useWas = false, g_tapQueued = false, g_holdFired = true;
@@ -3582,11 +3582,11 @@ void frame(double now) {
             }
     if (best && best->kind != Use::PutDown) {
         drawRect(bx - 0.003f, by - 0.005f, 0.006f, 0.010f, 0xFFFFFFC0);
-        drawText(best->label.c_str(), bx, by + 0.008f, 0.017f, 0xFFFFFFE0, 1);
+        drawText(i18n::tr(best->label).c_str(), bx, by + 0.008f, 0.017f, 0xFFFFFFE0, 1);
     }
     if (best) {
-        std::string line = "E / D-pad right:  " + best->tap;
-        if (!best->hold.empty()) line += "      Hold:  " + best->hold;
+        std::string line = "E / 十字键右：  " + best->tap;
+        if (!best->hold.empty()) line += "      长按：  " + best->hold;
         drawRect(0.30f, 0.76f, 0.40f, 0.045f, 0x000000A0);  // above the game's own prompts (bottom centre)
         drawText(line.c_str(), 0.5f, 0.769f, 0.022f, 0xFFFFFFFF, 1);
     }
@@ -4231,22 +4231,22 @@ std::string phoneJson() {
         const Home& h = g_homes[i];
         if (h.mission && !owned(h)) continue;
         s += util::fmt("%s{\"id\":%s,\"name\":%s,\"kind\":%s,\"area\":%s,\"region\":%s,\"rooms\":%d,\"m2\":%.0f,\"price\":%lld,\"fixer\":%lld,\"owned\":%s,\"repair\":%d,\"sells\":%lld}",
-                       n++ ? "," : "", phone::js(h.id).c_str(), phone::js(h.label).c_str(), phone::js(h.kind).c_str(), phone::js(h.district).c_str(),
-                       phone::js(h.region).c_str(), h.rooms, h.area, (long long)h.price, (long long)(h.price * 60 / 100), owned(h) ? "true" : "false",
+                       n++ ? "," : "", phone::js(h.id).c_str(), phone::js(i18n::tr(h.label)).c_str(), phone::js(i18n::tr(h.kind)).c_str(), phone::js(i18n::name("category", h.district, h.district)).c_str(),
+                       phone::js(i18n::name("category", h.region, h.region)).c_str(), h.rooms, h.area, (long long)h.price, (long long)(h.price * 60 / 100), owned(h) ? "true" : "false",
                        owned(h) ? condition(h) : 100, (long long)(owned(h) ? sellsFor(h) : 0));
     }
     s += "],\"furniture\":[";
     for (size_t i = 0; i < g_furn.size(); ++i)
         s += util::fmt("%s{\"id\":%s,\"name\":%s,\"cat\":%s,\"price\":%d}", i ? "," : "", phone::js(g_furn[i].model).c_str(),
-                       phone::js(g_furn[i].label).c_str(), phone::js(g_furn[i].cat).c_str(), g_furn[i].price);
+                       phone::js(i18n::tr(g_furn[i].label)).c_str(), phone::js(i18n::name("category", g_furn[i].cat, g_furn[i].cat)).c_str(), g_furn[i].price);
     const int in = homeYouAreIn();
-    s += util::fmt("],\"inHome\":%s", in >= 0 && owned(g_homes[size_t(in)]) ? phone::js(g_homes[size_t(in)].label).c_str() : "null");
+    s += util::fmt("],\"inHome\":%s", in >= 0 && owned(g_homes[size_t(in)]) ? phone::js(i18n::tr(g_homes[size_t(in)].label)).c_str() : "null");
     s += ",\"storage\":[";  // what waits in storage, in the home you're in
     int n = 0;
     if (in >= 0 && owned(g_homes[size_t(in)]))
         for (const Piece& p : g_pieces)
             if (p.stored && p.home == g_homes[size_t(in)].id)
-                s += util::fmt("%s{\"name\":%s,\"model\":%s,\"house\":%s}", n++ ? "," : "", phone::js(p.label).c_str(), phone::js(p.model).c_str(), p.house ? "true" : "false");
+                s += util::fmt("%s{\"name\":%s,\"model\":%s,\"house\":%s}", n++ ? "," : "", phone::js(i18n::tr(p.label)).c_str(), phone::js(p.model).c_str(), p.house ? "true" : "false");
     s += "]";
     return s;
 }
@@ -4254,26 +4254,26 @@ std::string phoneAct(const std::string& act, const std::string& id) {
     if (!g_loaded) load();
     if (act == "rearrange") {
         const int in = homeYouAreIn();
-        if (in < 0 || !owned(g_homes[size_t(in)])) return "Go inside one of your homes first";
+        if (in < 0 || !owned(g_homes[size_t(in)])) return "请先进入你名下的一处住宅";
         build::g_want = true;
-        return "Put the phone away to start rearranging";
+        return "收起手机即可开始布置";
     }
     if (act == "furn") {
         for (const Furn& f : g_furn)
-            if (f.model == id) { buyPiece(f); return "Buying " + f.label; }
-        return "No such piece";
+            if (f.model == id) { buyPiece(f); return util::fmt("正在购买 %s", i18n::tr(f.label).c_str()); }
+        return "没有这件家具";
     }
     int i = -1;
     for (size_t k = 0; k < g_homes.size(); ++k)
         if (g_homes[k].id == id) i = int(k);
-    if (i < 0) return "No such home";
+    if (i < 0) return "没有这处住宅";
     const Home& h = g_homes[size_t(i)];
-    if (act == "buy") { buy(i, false); return "Buying " + h.label; }
-    if (act == "fixer") { buy(i, true); return "Buying " + h.label + " as a fixer-upper"; }
-    if (act == "look" || act == "enter") { enter(i, false); return "Going inside " + h.label; }
-    if (act == "go") { leave(i); return "Going to " + h.label; }
-    if (act == "sell") { sell(i); return "Selling " + h.label; }
-    return "Unknown request";
+    if (act == "buy") { buy(i, false); return util::fmt("正在购买 %s", i18n::tr(h.label).c_str()); }
+    if (act == "fixer") { buy(i, true); return util::fmt("正在按待修房价格购买 %s", i18n::tr(h.label).c_str()); }
+    if (act == "look" || act == "enter") { enter(i, false); return util::fmt("正在进入 %s", i18n::tr(h.label).c_str()); }
+    if (act == "go") { leave(i); return util::fmt("正在前往 %s", i18n::tr(h.label).c_str()); }
+    if (act == "sell") { sell(i); return util::fmt("正在出售 %s", i18n::tr(h.label).c_str()); }
+    return "未知请求";
 }
 
 }  // namespace homes

@@ -85,7 +85,7 @@ void save() {
 
 std::string modelName(uint64_t key) {
     const models::Model* m = models::find(models::VEHICLES, key);
-    return m ? models::prettyName(m->name) : util::fmt("0x%016llX", (unsigned long long)key);
+    return m ? i18n::name("vehicle", m->name, models::prettyName(m->name)) : util::fmt("0x%016llX", (unsigned long long)key);
 }
 int indexOf(const Vehicle& v) {
     if (!v.valid()) return -1;
@@ -175,42 +175,42 @@ void unmake(int i) {
 // Where a delivered car was put: beside you, or out on the road when you were indoors (vehspot.cpp).
 std::string besideText(const Vector3& at) {
     const float d = game::dist(at, game::coords(game::me()));
-    if (vehicles::lastOnRoad()) return util::fmt("out on the road, %.0f m away", d);
-    return d < 25.f ? std::string("beside you") : util::fmt("%.0f m away", d);  // the near-you search stays within ~20 m
+    if (vehicles::lastOnRoad()) return util::fmt("在路上，%.0f 米外", d);
+    return d < 25.f ? std::string("在你旁边") : util::fmt("%.0f 米外", d);  // the near-you search stays within ~20 m
 }
 
 void bringHere(int i) {
     jobs::post("Bringing your car", [i] {
         if (i < 0 || i >= int(g_cars.size())) return;
-        if (g_cars[size_t(i)].wrecked) return util::notify("%s is wrecked: claim it on insurance in the Cars app", g_cars[size_t(i)].name.c_str());
-        if (g_cars[size_t(i)].v.valid() && game::vehicle() == g_cars[size_t(i)].v) return util::notify("You're in it");
+        if (g_cars[size_t(i)].wrecked) return util::notify("%s 已损毁：请在“汽车”应用中申请保险理赔", g_cars[size_t(i)].name.c_str());
+        if (g_cars[size_t(i)].v.valid() && game::vehicle() == g_cars[size_t(i)].v) return util::notify("你就在这辆车里");
         unmake(i);
         Vector3 at; float hd;
-        if (!vehicles::spotFor(g_cars[size_t(i)].key, &at, &hd)) return util::notify("No clear spot near you: move somewhere more open");
-        if (!make(i, at, hd)) return util::notify("Couldn't bring %s", g_cars[size_t(i)].name.c_str());
+        if (!vehicles::spotFor(g_cars[size_t(i)].key, &at, &hd)) return util::notify("你附近没有空旷的位置：请到更开阔的地方");
+        if (!make(i, at, hd)) return util::notify("无法召回 %s", g_cars[size_t(i)].name.c_str());
         Car& c = g_cars[size_t(i)];
         c.placed = true, c.at = at, c.heading = hd, c.in.clear(), g_dirty = true;
-        util::notify("%s is %s", c.name.c_str(), besideText(at) == "beside you" ? "here" : besideText(at).c_str());
+        util::notify("%s %s", c.name.c_str(), besideText(at) == "在你旁边" ? "就在你旁边" : besideText(at).c_str());
     });
 }
 
 void claim(int i) {
     jobs::post("Insurance claim", [i] {
         if (i < 0 || i >= int(g_cars.size())) return;
-        if (!g_cars[size_t(i)].wrecked) return util::notify("%s isn't wrecked", g_cars[size_t(i)].name.c_str());
+        if (!g_cars[size_t(i)].wrecked) return util::notify("%s 没有损毁", g_cars[size_t(i)].name.c_str());
         if (g_cars[size_t(i)].v.valid() && game::exists(g_cars[size_t(i)].v) && game::vehicle() == g_cars[size_t(i)].v)
-            return util::notify("Get out of the wreck first");
+            return util::notify("先从残骸里出来");
         Vector3 at; float hd;
-        if (!vehicles::spotFor(g_cars[size_t(i)].key, &at, &hd)) return util::notify("No clear spot near you: move somewhere more open");
+        if (!vehicles::spotFor(g_cars[size_t(i)].key, &at, &hd)) return util::notify("你附近没有空旷的位置：请到更开阔的地方");
         const int64_t fee = claimFee(g_cars[size_t(i)]);
         std::string how;
-        if (!homes::charge(fee, &how)) return util::notify("Can't claim: %s", how.c_str());
+        if (!homes::charge(fee, &how)) return util::notify("无法理赔：%s", how.c_str());
         unmake(i);  // the wreck goes
-        if (!make(i, at, hd)) { homes::refundBank(fee); return util::notify("%s couldn't be delivered: refunded", g_cars[size_t(i)].name.c_str()); }
+        if (!make(i, at, hd)) { homes::refundBank(fee); return util::notify("%s 无法送出：款项已退还", g_cars[size_t(i)].name.c_str()); }
         Car& c = g_cars[size_t(i)];
         c.wrecked = false, c.placed = true, c.at = at, c.heading = hd, c.in.clear();
         save();
-        util::notify("Insurance paid out: %s is %s, repaired (%s, %s)", c.name.c_str(), besideText(at).c_str(), homes::moneyText(fee).c_str(), how.c_str());
+        util::notify("保险已赔付：%s %s，已修复（%s，%s）", c.name.c_str(), besideText(at).c_str(), homes::moneyText(fee).c_str(), how.c_str());
         ui::refresh();
     });
 }
@@ -219,26 +219,26 @@ void sell(int i) {
     jobs::post("Selling a car", [i] {
         if (i < 0 || i >= int(g_cars.size())) return;
         Car& c = g_cars[size_t(i)];
-        if (c.wrecked) return util::notify("%s is wrecked: claim it on insurance first", c.name.c_str());
-        if (c.v.valid() && game::exists(c.v) && game::vehicle() == c.v) return util::notify("Get out of %s first", c.name.c_str());
+        if (c.wrecked) return util::notify("%s 已损毁：请先申请保险理赔", c.name.c_str());
+        if (c.v.valid() && game::exists(c.v) && game::vehicle() == c.v) return util::notify("先从 %s 里出来", c.name.c_str());
         const int64_t back = sellsFor(c);
         const std::string name = c.name;
         unmake(i);
-        if (c.v.valid() && game::exists(c.v)) return util::notify("Couldn't take %s away: try again", name.c_str());
+        if (c.v.valid() && game::exists(c.v)) return util::notify("无法移走 %s：请重试", name.c_str());
         if (c.blip) engine::blips::remove(c.blip);
         g_cars.erase(g_cars.begin() + i);
         if (g_cur >= int(g_cars.size())) g_cur = -1;
         save();
         homes::refundBank(back);
         util::log("garage: sold %s for %lld", name.c_str(), (long long)back);
-        util::notify("Sold %s: %s back to BuckMe", name.c_str(), homes::moneyText(back).c_str());
+        util::notify("已出售 %s：%s 退回 BuckMe", name.c_str(), homes::moneyText(back).c_str());
         ui::refresh();
     });
 }
 
 void saveCurrent(const std::string& typed) {
     const Vehicle v = game::vehicle();
-    if (!v.valid()) return util::notify("Get in the car first");
+    if (!v.valid()) return util::notify("请先上车");
     const int known = indexOf(v);
     Car c = known >= 0 ? g_cars[size_t(known)] : Car{};
     c.key = game::modelOf(v);
@@ -253,45 +253,45 @@ void saveCurrent(const std::string& typed) {
     if (ENTITY::GET_ENTITY_POPULATION_TYPE(v) != 8u) ENTITY::SET_ENTITY_AS_MISSION_ENTITY(v, TRUE, TRUE);
     save();
     util::log("garage: saved %s (%016llX), %zu parts", c.name.c_str(), (unsigned long long)c.key, c.items.size());
-    util::notify(known >= 0 ? "%s updated: %zu parts" : "%s is in your garage (%zu parts)", c.name.c_str(), c.items.size());
+    util::notify(known >= 0 ? "%s 已更新：%zu 个改装件" : "%s 已存入你的车库（%zu 个改装件）", c.name.c_str(), c.items.size());
     ui::refresh();
 }
 
 void buy(const models::Model& m) {
     const int64_t price = priceOf(m);
-    if (price <= 0) return util::notify("%s isn't for sale", models::prettyName(m.name).c_str());  // police, military, trailers, trains
+    if (price <= 0) return util::notify("%s 不出售", models::vehicleName(m).c_str());  // police, military, trailers, trains
     const uint64_t key = m.key;
-    const std::string name = models::prettyName(m.name);
+    const std::string name = models::vehicleName(m);
     jobs::post("Buying a car", [key, name, price] {
         Vector3 at; float hd;
-        if (!vehicles::spotFor(key, &at, &hd)) return util::notify("No clear spot near you to deliver it: move somewhere more open");
+        if (!vehicles::spotFor(key, &at, &hd)) return util::notify("你附近没有空旷的位置可供交付：请到更开阔的地方");
         std::string how;
-        if (!homes::charge(price, &how)) return util::notify("Can't buy %s: %s", name.c_str(), how.c_str());
+        if (!homes::charge(price, &how)) return util::notify("无法购买 %s：%s", name.c_str(), how.c_str());
         Car c;
         c.name = name, c.key = key, c.paid = price, c.placed = true, c.at = at, c.heading = hd;
         g_cars.push_back(c);
         const int i = int(g_cars.size()) - 1;
-        if (!make(i, at, hd)) { homes::refundBank(price); g_cars.pop_back(); return util::notify("%s couldn't be delivered: refunded", name.c_str()); }
+        if (!make(i, at, hd)) { homes::refundBank(price); g_cars.pop_back(); return util::notify("%s 无法送出：款项已退还", name.c_str()); }
         g_cars[size_t(i)].items = myshop::parts(g_cars[size_t(i)].v);  // its factory parts are its look
         save();
-        util::notify("Bought %s for %s (%s): it's %s", name.c_str(), homes::moneyText(price).c_str(), how.c_str(), besideText(at).c_str());
+        util::notify("已买下 %s：%s（%s），车%s", name.c_str(), homes::moneyText(price).c_str(), how.c_str(), besideText(at).c_str());
         ui::refresh();
     });
 }
 
 std::string photoOf(uint64_t key) { return util::fmt("phone\\cars\\%016llx.jpg", (unsigned long long)key); }
 std::string whereText(const Car& c) {
-    if (c.wrecked) return "Wrecked: claim it on insurance";
-    if (c.v.valid() && game::exists(c.v) && game::vehicle() == c.v) return "You're in it";
-    if (!c.in.empty()) return "In " + garages::labelOf(c.in);
-    if (!c.placed) return "Out somewhere";
+    if (c.wrecked) return "已损毁：申请保险理赔";
+    if (c.v.valid() && game::exists(c.v) && game::vehicle() == c.v) return "你正在车里";
+    if (!c.in.empty()) return "在 " + i18n::tr(garages::labelOf(c.in));
+    if (!c.placed) return "停在外面某处";
     const Vector3 me = game::coords(game::me());
     const float dx = c.at.x - me.x, dy = c.at.y - me.y, d = std::hypot(dx, dy);
-    static const char* kDir[] = {"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"};
+    static const char* kDir[] = {"北", "东北", "东", "东南", "南", "西南", "西", "西北"};
     const float ang = std::atan2(dx, dy) * 57.2958f;  // 0 = north (+y), 90 = east (+x)
     const int k = int(std::floor((ang < 0 ? ang + 360.f : ang) / 45.f + 0.5f)) % 8;
-    if (d < 30.f) return "Right here";
-    return d < 1000.f ? util::fmt("%.0f m %s", d, kDir[k]) : util::fmt("%.1f km %s", d / 1000.f, kDir[k]);
+    if (d < 30.f) return "就在附近";
+    return d < 1000.f ? util::fmt("%.0f 米 %s", d, kDir[k]) : util::fmt("%.1f 公里 %s", d / 1000.f, kDir[k]);
 }
 
 }  // namespace
@@ -334,7 +334,7 @@ int buildMenu() {
         if (c.placed)
             m.action("Take Me To It", "Free fast travel to where it's parked.", [ci] {
                 if (ci >= int(g_cars.size())) return;
-                if (PLAYER::GET_PLAYER_WANTED_LEVEL(game::me()) > 0) return util::notify("Lose the police first");
+                if (PLAYER::GET_PLAYER_WANTED_LEVEL(game::me()) > 0) return util::notify("先摆脱警察");
                 const Car& cc = g_cars[size_t(ci)];
                 const float s = std::sin(cc.heading), co = std::cos(cc.heading);  // beside its door: 2.2 m to its left
                 teleport::Request r;
@@ -351,14 +351,14 @@ int buildMenu() {
             m.action(util::fmt("Sell It (%s)", homes::moneyText(c.paid / 2).c_str()), "Half what you paid, into BuckMe. It's taken away.", [ci] {
                 jobs::post("Selling a car", [ci] {
                     if (ci >= int(g_cars.size())) return;
-                    if (g_cars[size_t(ci)].v.valid() && game::vehicle() == g_cars[size_t(ci)].v) return util::notify("Get out of it first");
+                    if (g_cars[size_t(ci)].v.valid() && game::vehicle() == g_cars[size_t(ci)].v) return util::notify("先从车里出来");
                     const int64_t back = g_cars[size_t(ci)].paid / 2;
                     const std::string name = g_cars[size_t(ci)].name;
                     unmake(ci);
                     g_cars.erase(g_cars.begin() + ci);
                     homes::refundBank(back);
                     save();
-                    util::notify("Sold %s: %s into BuckMe", name.c_str(), homes::moneyText(back).c_str());
+                    util::notify("已出售 %s：%s 已存入 BuckMe", name.c_str(), homes::moneyText(back).c_str());
                     ui::pop();
                 });
             });
@@ -369,7 +369,7 @@ int buildMenu() {
                 unmake(ci);
                 g_cars.erase(g_cars.begin() + ci);
                 save();
-                util::notify("%s removed from your garage", name.c_str());
+                util::notify("%s 已从你的车库移除", name.c_str());
                 ui::pop();
             });
         });
@@ -456,7 +456,7 @@ void tick(double now) {
         if (c.v.valid() && !c.wrecked && wreckedNow(c)) {
             c.wrecked = true, g_dirty = true, g_saveAt = 0;
             util::log("garage: %s wrecked", c.name.c_str());
-            util::notify("%s is wrecked. Claim it on insurance in the Cars app (%s)", c.name.c_str(), homes::moneyText(claimFee(c)).c_str());
+            util::notify("%s 已损毁。请在“汽车”应用中申请保险理赔（%s）", c.name.c_str(), homes::moneyText(claimFee(c)).c_str());
         }
         if (c.v.valid()) {
             if (c.v == mine) continue;
@@ -681,13 +681,13 @@ std::string phoneJson() {
             if (!md.setup.empty() || md.state < 0 || priceOf(md) <= 0 || std::find(seen.begin(), seen.end(), md.key) != seen.end()) continue;  // 0: not for sale
             seen.push_back(md.key);
             s += util::fmt("%s{\"id\":\"%016llx\",\"name\":%s,\"cat\":%s,\"price\":%lld}", first ? "" : ",", (unsigned long long)md.key,
-                           phone::js(models::prettyName(md.name)).c_str(), phone::js(cat.name).c_str(), (long long)priceOf(md));
+                           phone::js(i18n::name("vehicle", md.name, models::prettyName(md.name))).c_str(), phone::js(i18n::name("category", cat.name, cat.name)).c_str(), (long long)priceOf(md));
             first = false;
         }
     s += "],\"cars\":[";
     for (size_t i = 0; i < g_cars.size(); ++i)
         s += util::fmt("%s{\"i\":%zu,\"name\":%s,\"model\":%s,\"key\":\"%016llx\",\"where\":%s,\"in\":%s,\"wrecked\":%d,\"claim\":%lld,\"sells\":%lld,\"papers\":%d}", i ? "," : "", i,
-                       phone::js(g_cars[i].name).c_str(), phone::js(modelName(g_cars[i].key)).c_str(), (unsigned long long)g_cars[i].key,
+                       phone::js(i18n::tr(g_cars[i].name)).c_str(), phone::js(modelName(g_cars[i].key)).c_str(), (unsigned long long)g_cars[i].key,
                        phone::js(whereText(g_cars[i])).c_str(), phone::js(g_cars[i].in).c_str(), g_cars[i].wrecked ? 1 : 0, (long long)claimFee(g_cars[i]),
                        (long long)sellsFor(g_cars[i]), g_cars[i].paid > 0 ? 1 : 0);
     return s + "]";
@@ -697,29 +697,29 @@ std::string phoneAct(const std::string& act, const std::string& id) {
     if (act == "buy") {
         const uint64_t key = strtoull(id.c_str(), nullptr, 16);
         for (const models::Model& md : models::list(models::VEHICLES))
-            if (md.key == key) { buy(md); return "Buying " + models::prettyName(md.name); }
-        return "No such car";
+            if (md.key == key) { buy(md); return util::fmt("正在购买 %s", i18n::name("vehicle", md.name, models::prettyName(md.name)).c_str()); }
+        return "没有这辆车";
     }
     if (act == "bring") {
         const int i = atoi(id.c_str());
-        if (i < 0 || i >= int(g_cars.size())) return "No such car";
-        if (g_cars[size_t(i)].wrecked) return g_cars[size_t(i)].name + " is wrecked: claim it on insurance";
+        if (i < 0 || i >= int(g_cars.size())) return "没有这辆车";
+        if (g_cars[size_t(i)].wrecked) return g_cars[size_t(i)].name + " 已损毁：请申请保险理赔";
         bringHere(i);
-        return "Bringing " + g_cars[size_t(i)].name;
+        return "正在召回 " + g_cars[size_t(i)].name;
     }
     if (act == "sell") {
         const int i = atoi(id.c_str());
-        if (i < 0 || i >= int(g_cars.size())) return "No such car";
+        if (i < 0 || i >= int(g_cars.size())) return "没有这辆车";
         sell(i);
-        return "Selling " + g_cars[size_t(i)].name;
+        return "正在出售 " + g_cars[size_t(i)].name;
     }
     if (act == "claim") {
         const int i = atoi(id.c_str());
-        if (i < 0 || i >= int(g_cars.size())) return "No such car";
+        if (i < 0 || i >= int(g_cars.size())) return "没有这辆车";
         claim(i);
-        return "Claiming " + g_cars[size_t(i)].name;
+        return "正在理赔 " + g_cars[size_t(i)].name;
     }
-    return "Unknown request";
+    return "未知请求";
 }
 
 }  // namespace garage

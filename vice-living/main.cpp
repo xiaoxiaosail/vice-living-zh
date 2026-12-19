@@ -40,6 +40,7 @@ void mainScript() {
     static bool started = false;
     if (started) return;
     started = true;
+    i18n::load();  // runtime localisation: mods\ViceLiving\locales\<language>.ini (settings.ini: language=zh-CN)
     models::load();
     homes::buildMenu();  // the features' own state; their pages aren't shown (the phone apps are)
     garage::buildMenu();

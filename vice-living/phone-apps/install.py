@@ -12,13 +12,13 @@ def _into():  # where ViceLiving.asi and its folder are: as install.ps1 picks it
     return 'plugins' if bridge and not hook else 'mods'
 INTO = _into()
 KDATA = os.path.join(GAME, INTO, 'ViceLiving', 'phone')
-APPS = [  # id, label, theme, photos folder, icon
-    ('realestate', 'Real Estate', 'green', 'homes', 'realestate.png'),
-    ('cars', 'Cars', 'red', 'cars', 'cars.png'),
-    ('furniture', 'Furniture', 'orange', 'furniture', 'furniture.png'),
-    ('biz', 'Businesses', 'violet', 'biz', 'businesses.png'),
-    ('rearrange', 'Rearrange House', 'blue', 'none', 'rearrange.png'),
-    ('boutique', 'Boutique', 'rose', 'none', 'boutique.png'),
+APPS = [  # id, label, theme, photos folder, icon (zh-CN 汉化版标签)
+    ('realestate', '房产', 'green', 'homes', 'realestate.png'),
+    ('cars', '汽车', 'red', 'cars', 'cars.png'),
+    ('furniture', '家具', 'orange', 'furniture', 'furniture.png'),
+    ('biz', '产业', 'violet', 'biz', 'businesses.png'),
+    ('rearrange', '布置房屋', 'blue', 'none', 'rearrange.png'),
+    ('boutique', '精品服饰', 'rose', 'none', 'boutique.png'),
 ]
 # phone-kit's {mods} is the folder above VISE's, so the runner's own folder name goes in the path (it was fixed as
 # vodka-win64 before v1.8.1, which broke the apps for anyone whose runner folder is called something else)

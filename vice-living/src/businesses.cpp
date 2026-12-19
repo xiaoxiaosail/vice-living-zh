@@ -125,8 +125,8 @@ void payday() {
     int n = 0;
     for (const Place& p : g_all) n += owned(p) ? 1 : 0;
     deposit(total);
-    if (n == 1) util::notify("Your business made %s today (BuckMe)", homes::moneyText(total).c_str());
-    else util::notify("Your %d businesses made %s today (BuckMe)", n, homes::moneyText(total).c_str());
+    if (n == 1) util::notify("你的产业今天赚了 %s（已入 BuckMe）", homes::moneyText(total).c_str());
+    else util::notify("你的 %d 处产业今天共赚了 %s（已入 BuckMe）", n, homes::moneyText(total).c_str());
     util::log("businesses: payday %lld from %d, uncollected now %lld", (long long)total, n, (long long)uncollected());
 }
 
@@ -166,11 +166,11 @@ void updateBlips() {
 void buy(int i) {
     jobs::post("Buying a business", [i] {
         Place& p = g_all[size_t(i)];
-        if (owned(p)) return util::notify("You already own it");
+        if (owned(p)) return util::notify("你已经拥有它了");
         std::string how;
-        if (!homes::charge(p.price, &how)) return util::notify("Can't buy %s: %s", p.name.c_str(), how.c_str());
+        if (!homes::charge(p.price, &how)) return util::notify("无法购买 %s：%s", i18n::name("location", p.id, p.name).c_str(), how.c_str());
         g_ini.seti("own." + p.id, 1), g_ini.set("paid." + p.id, std::to_string(p.price)), saveIni();
-        util::notify("You own %s (%s, %s). It pays %s a day.", p.name.c_str(), homes::moneyText(p.price).c_str(), how.c_str(), homes::moneyText(p.income).c_str());
+        util::notify("你已买下 %s（%s，%s）。每天收入 %s。", i18n::name("location", p.id, p.name).c_str(), homes::moneyText(p.price).c_str(), how.c_str(), homes::moneyText(p.income).c_str());
         updateBlips();
         ui::refresh();
     });
@@ -182,7 +182,7 @@ void sell(int i) {
         const int64_t back = _atoi64(g_ini.get("paid." + p.id, std::to_string(p.price)).c_str()) * 70 / 100;
         g_ini.set("own." + p.id, ""), g_ini.set("paid." + p.id, ""), saveIni();
         deposit(back);
-        util::notify("Sold %s: %s back to BuckMe", p.name.c_str(), homes::moneyText(back).c_str());
+        util::notify("已出售 %s：%s 退回 BuckMe", i18n::name("location", p.id, p.name).c_str(), homes::moneyText(back).c_str());
         updateBlips();
         ui::refresh();
     });
@@ -191,10 +191,10 @@ void stepOutFront(const Vector3 place);
 // Never lands on the roof: landing on Taco Bomb's roof crashed the game 5 times in a row (2026-12-15, a plain lab tp
 // too, about 2 s after landing), so land 25 m off it, then step to the lowest ground around it.
 void goTo(int i) {
-    if (PLAYER::GET_PLAYER_WANTED_LEVEL(game::me()) > 0) return util::notify("Lose the police first");
-    if (teleport::busy()) return util::notify("Still teleporting");
+    if (PLAYER::GET_PLAYER_WANTED_LEVEL(game::me()) > 0) return util::notify("先摆脱警察");
+    if (teleport::busy()) return util::notify("还在传送中");
     const Vector3 place = g_all[size_t(i)].at;
-    const std::string name = g_all[size_t(i)].name;
+    const std::string name = i18n::name("location", g_all[size_t(i)].id, g_all[size_t(i)].name);
     jobs::post("Going to a business", [place, name] {
         teleport::Request r;
         r.to = game::vec(place.x, place.y + 25.f, 0.f);  // beside it, not on it; then the street (stepOutFront)
@@ -202,9 +202,9 @@ void goTo(int i) {
         r.quiet = true;
         r.label = name;
         const teleport::Result res = teleport::land(r);
-        if (!res.ok) return util::notify("Couldn't get to %s", name.c_str());
+        if (!res.ok) return util::notify("无法到达 %s", name.c_str());
         stepOutFront(place);
-        util::notify("Teleported to %s", name.c_str());
+        util::notify("已传送到 %s", name.c_str());
     });
 }
 
@@ -283,7 +283,7 @@ int buildMenu() {
                     const int64_t u = uncollected();
                     g_ini.set("uncollected", "0"), saveIni();
                     deposit(u);
-                    util::notify(uncollected() > 0 ? "BuckMe is full: %s still waiting" : "Collected", homes::moneyText(uncollected()).c_str());
+                    util::notify(uncollected() > 0 ? "BuckMe 已满：还有 %s 等待领取" : "已领取", homes::moneyText(uncollected()).c_str());
                     ui::refresh();
                 });
             }).val([] { return homes::moneyText(uncollected()); });
@@ -386,7 +386,7 @@ std::string phoneJson() {
     for (size_t i = 0; i < g_all.size(); ++i) {
         const Place& p = g_all[i];
         s += util::fmt("%s{\"id\":%s,\"name\":%s,\"cat\":%s,\"area\":%s,\"price\":%lld,\"income\":%lld,\"owned\":%s}", i ? "," : "",
-                       phone::js(p.id).c_str(), phone::js(p.name).c_str(), phone::js(shownCat(p.category)).c_str(), phone::js(p.district).c_str(),
+                       phone::js(p.id).c_str(), phone::js(i18n::name("location", p.id, p.name)).c_str(), phone::js(i18n::tr(shownCat(p.category))).c_str(), phone::js(i18n::name("category", p.district, p.district)).c_str(),
                        (long long)p.price, (long long)p.income, owned(p) ? "true" : "false");
     }
     return s + "]";
@@ -396,11 +396,11 @@ std::string phoneAct(const std::string& act, const std::string& id) {
     int i = -1;
     for (size_t k = 0; k < g_all.size(); ++k)
         if (g_all[k].id == id) i = int(k);
-    if (i < 0) return "No such place";
-    if (act == "buy") { buy(i); return "Buying " + g_all[size_t(i)].name; }
-    if (act == "sell") { sell(i); return "Selling " + g_all[size_t(i)].name; }
-    if (act == "go") { goTo(i); return "Going to " + g_all[size_t(i)].name; }
-    return "Unknown request";
+    if (i < 0) return "没有这处产业";
+    if (act == "buy") { buy(i); return "正在购买 " + i18n::name("location", g_all[size_t(i)].id, g_all[size_t(i)].name); }
+    if (act == "sell") { sell(i); return "正在出售 " + i18n::name("location", g_all[size_t(i)].id, g_all[size_t(i)].name); }
+    if (act == "go") { goTo(i); return "正在前往 " + i18n::name("location", g_all[size_t(i)].id, g_all[size_t(i)].name); }
+    return "未知请求";
 }
 
 }  // namespace biz
