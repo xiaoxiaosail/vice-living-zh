@@ -1,8 +1,10 @@
-# Vice Living installer: copies the mod into a runner folder (VODKA, Larp, LarpCity...) and puts the six apps on the phone.
+# Vice Living installer: copies the mod into a game folder (VODKA, Larp, LarpCity...): ViceLiving.asi and its folder where
+# your ViceHook loads .asi files, plugins\ViceLivingLink.asi and scripts\vice_living_phone.luau for the phone apps.
 #   powershell -ExecutionPolicy Bypass -File install.ps1 -Runner "C:\Games\vodka-win64"
-# or drag the runner folder (the one holding mods\) onto Install.cmd. Nothing of yours is touched: your homes, cars,
+# or drag the game folder (the one holding mods\) onto Install.cmd. Nothing of yours is touched: your homes, cars,
 # furniture, garages and outfits live in files the release doesn't have (homes.ini, garage.txt, garages.ini, wardrobe.ini...), so they stay.
-param([string]$Runner, [switch]$NoApps, [switch]$NoPhoneKitFix, [ValidateSet('', 'mods', 'plugins')][string]$Into = '')
+# Since v1.16 the phone apps are Vice Living's own (no phone-kit): this also undoes what older versions did to phone-kit.
+param([string]$Runner, [switch]$NoApps, [switch]$NoBankLink, [ValidateSet('', 'mods', 'plugins')][string]$Into = '')
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 
@@ -21,7 +23,7 @@ $mods = Join-Path $Runner $Into
 if ($Into -eq 'mods' -and -not (Test-Path $mods)) { Stop-With "No mods folder in $Runner. Pick the folder that holds mods\ (and ViceHook)." }
 if ($Into -eq 'plugins' -and $viseBridge) {
     Say "No ViceHook.dll in mods\, so Vice Living goes in plugins\ for VISE's own ViceHook bridge." 'Yellow'
-    Say "  Everything works there (tested with VISE 0.8.0). ViceHook 0.14.2 in mods\ (its install.bat) works too." 'Yellow'
+    Say "  Everything works there (tested with VISE 0.8.0 and 0.9.5). ViceHook 0.14.2 in mods\ (its install.bat) works too." 'Yellow'
 }
 if ($Into -eq 'plugins' -and -not $viseBridge) { Stop-With "No VISE in $Runner (vise_core.dll and its ViceHook.dll), so nothing would load plugins\ for Vice Living." }
 if ($Into -eq 'mods' -and -not $hookInMods) {
@@ -58,66 +60,87 @@ if (Test-Path (Join-Path $other 'ViceLiving.asi')) {
     Say "  the old copy in $other is turned off (ViceLiving.asi.off); $kept file(s) of yours brought over" 'Yellow'
 }
 
-# ---- the phone apps (VISE + phone-kit) ----
-$kit = Join-Path $Runner 'scripts\phone_kit'
+# ---- the phone apps (v1.16: Vice Living's own phone, on VISE) ----
+# The pages, photos and the phone host (ViceLivingPhone.exe) came with the ViceLiving folder above. VISE runs the rest:
+# plugins\ViceLivingLink.asi starts the host, scripts\vice_living_phone.luau puts the apps on the phone.
+$vise = Test-Path (Join-Path $Runner 'vise_core.dll')
 if ($NoApps) { Say 'Phone apps skipped (-NoApps).' 'Yellow' }
-elseif (-not (Test-Path $kit)) {
-    Say "No scripts\phone_kit in $Runner, so the phone apps weren't installed. Install VISE 0.5.2+ and phone-kit 0.3.0, then run this again." 'Yellow'
+elseif (-not $vise) {
+    Say "No VISE in $Runner (vise_core.dll), so the phone apps can't show: install VISE 0.6 or newer, then run this again." 'Yellow'
+    Say '  Everything else (homes, furniture, cars, businesses in the world) works without it.' 'Yellow'
 } else {
-    $runnerName = Split-Path $Runner -Leaf      # phone-kit's {mods} is the folder above VISE's
-    $tpl = Join-Path $here 'phone-apps\template'
-    $phone = Join-Path $mods 'ViceLiving\phone'
-    $files = [ordered]@{}
-    foreach ($k in @(@('catalog', 'catalog.json', 'read'), @('requests', 'requests.txt', 'append'), @('results', 'results.json', 'read'), @('clothes', 'clothes.json', 'read'))) {
-        $files[$k[0]] = [ordered]@{ paths = @("{mods}/$runnerName/$Into/ViceLiving/phone/$($k[1])"); access = $k[2] }
-    }
-    $apps = @(@('realestate', 'Real Estate', 'green', 'homes', 'realestate.png'), @('cars', 'Cars', 'red', 'cars', 'cars.png'),
-              @('furniture', 'Furniture', 'orange', 'furniture', 'furniture.png'), @('biz', 'Businesses', 'violet', 'biz', 'businesses.png'),
-              @('rearrange', 'Rearrange House', 'blue', 'none', 'rearrange.png'), @('boutique', 'Boutique', 'rose', 'none', 'boutique.png'))
-    foreach ($a in $apps) {
-        $out = Join-Path $kit "apps\living-$($a[0])"
-        New-Item -ItemType Directory -Force (Join-Path $out 'photos') | Out-Null
-        $html = (Get-Content (Join-Path $tpl 'index.html') -Raw -Encoding UTF8).Replace('__ID__', $a[0]).Replace('__TITLE__', $a[1]).Replace('__THEME__', $a[2])
-        [IO.File]::WriteAllText((Join-Path $out 'index.html'), $html)
-        foreach ($f in 'app.js', 'app.css') { Copy-Checked (Join-Path $tpl $f) (Join-Path $out $f) }
-        $icon = Join-Path $phone "icons\$($a[4])"
-        if (Test-Path $icon) { Copy-Checked $icon (Join-Path $out 'icon.png') }
-        $json = [ordered]@{ label = $a[1]; entry = 'index.html'; icon = 'icon.png'; files = $files } | ConvertTo-Json -Depth 5
-        [IO.File]::WriteAllText((Join-Path $out 'app.json'), $json)
-        $n = 0
-        $src = Join-Path $phone $a[3]
-        if (Test-Path $src) {
-            foreach ($p in Get-ChildItem $src -Filter *.jpg) { Copy-Item $p.FullName (Join-Path $out "photos\$($p.Name)") -Force; $n++ }
-        }
-        Say ("  phone app {0,-16} {1} photos" -f $a[1], $n)
-    }
+    Copy-Checked (Join-Path $here 'plugins\ViceLivingLink.asi') (Join-Path $Runner 'plugins\ViceLivingLink.asi')
+    Copy-Checked (Join-Path $here 'scripts\vice_living_phone.luau') (Join-Path $Runner 'scripts\vice_living_phone.luau')
+    $n = (Get-ChildItem (Join-Path $mods 'ViceLiving\phone') -Recurse -File -Include *.jpg -EA SilentlyContinue).Count
+    Say "  phone apps: Real Estate, Cars, Furniture, Businesses, Rearrange House, Boutique, Pets ($n photos)" 'Green'
 }
 
-# ---- phone-kit 0.3.0 fixes (issue #1): the phone froze after switching apps, and a slow first frame closed the app ----
-# phone-kit is Apache-2.0 (dazacode/phone-kit). Only the exact 0.3.0 lines are changed, and a copy of the file is kept
-# as phone_kit_runtime.luau.before-vice-living. -NoPhoneKitFix leaves it alone.
-$rtFile = Join-Path $Runner 'scripts\phone_kit_runtime.luau'
-if (-not $NoApps -and -not $NoPhoneKitFix -and (Test-Path $rtFile)) {
-    $rt = [IO.File]::ReadAllText($rtFile)
-    $fixes = @(
-        # switching apps: the old app's frames were never let go (closing was cleared straight away), until the game ran out
-        @('if open_app then close("another app") end', 'if open_app then close("another app"); drop_frames() end'),
-        # the handset gets 8 s to reach the hand instead of 1.5 s (a busy frame could close the app with an error)
-        @('if not rt.id and vise.time.clock() - opened_at < 1.5 then return end', 'if not rt.id and vise.time.clock() - opened_at < 8.0 then return end'))
-    $done = 0; $had = 0
-    foreach ($f in $fixes) {
-        if ($rt.Contains($f[1])) { $had++ }
-        elseif (([regex]::Matches($rt, [regex]::Escape($f[0]))).Count -eq 1) { $rt = $rt.Replace($f[0], $f[1]); $done++ }
+# ---- what older versions (v1.8 to v1.15.1) left in phone-kit ----
+# They copied the apps into scripts\phone_kit\apps\living-* and changed two of phone-kit's files, keeping the old ones as
+# *.before-vice-living. The apps go (they'd show twice), and phone-kit's files are put back as their author made them when
+# they still hold our changes. Nothing else of phone-kit's is touched: phone-kit and its own apps keep working.
+$kit = Join-Path $Runner 'scripts\phone_kit'
+if (Test-Path $kit) {
+    $gone = 0
+    foreach ($d in Get-ChildItem (Join-Path $kit 'apps') -Directory -Filter 'living-*' -EA SilentlyContinue) { Remove-Item -LiteralPath $d.FullName -Recurse -Force; $gone++ }
+    foreach ($d in @((Join-Path $kit 'vice-living'), (Join-Path $kit 'old-vice-living'))) { if (Test-Path $d) { Remove-Item -LiteralPath $d -Recurse -Force; $gone++ } }
+    $back = 0
+    foreach ($f in @(@((Join-Path $Runner 'scripts\phone_kit_runtime.luau'), @('opened_at < 8.0', 'close("another app"); drop_frames()', 'okR, downR', 'local vlK =')),
+                     @((Join-Path $kit 'sdk\phone-kit.js'), @('Vice Living: one key')))) {
+        $file = $f[0]; $old = "$file.before-vice-living"
+        if (-not (Test-Path $old) -or -not (Test-Path $file)) { continue }
+        $text = [IO.File]::ReadAllText($file)
+        if (@($f[1] | Where-Object { $text.Contains($_) }).Count) { Copy-Item -LiteralPath $old -Destination $file -Force; Remove-Item -LiteralPath $old; $back++ }
     }
-    if ($done) {
-        $bak = "$rtFile.before-vice-living"
-        if (-not (Test-Path $bak)) { Copy-Item $rtFile $bak }
-        [IO.File]::WriteAllText($rtFile, $rt)
-        Say "  phone-kit: $done fix(es) applied (app switching, slow first frame); the old file is kept beside it" 'Green'
-    } elseif ($had -eq $fixes.Count) { Say '  phone-kit: fixes already in' }
-    else { Say '  phone-kit: a version these fixes are not for, left as it is' 'Yellow' }
+    if ($gone -or $back) { Say "  older Vice Living apps taken out of phone-kit ($gone folder(s)); $back phone-kit file(s) put back as they were" 'Green' }
+}
+
+# ---- the Leonida Account link (v1.13): pay from that bank mod's account, and income BuckMe can't hold goes into it ----
+# ViceLivingLink.asi is a small VISE plugin (VISE 0.5.0+) carrying Vice Living's messages over VISE's event bus. The bank's
+# side is a block added to Leonida Account's script (MIT, wnonymoux-rgb/leonida-account), its old file kept as
+# leonida_account.luau.before-vice-living. -NoBankLink leaves both out.
+if (-not $NoBankLink -and (Test-Path (Join-Path $Runner 'vise_core.dll'))) {
+    Copy-Checked (Join-Path $here 'plugins\ViceLivingLink.asi') (Join-Path $Runner 'plugins\ViceLivingLink.asi')
+    $laFile = Join-Path $Runner 'scripts\leonida_account.luau'
+    if (-not (Test-Path $laFile)) { Say '  bank link: installed; Leonida Account not found (it works with it once that mod is in)' }
+    else {
+        $la = [IO.File]::ReadAllText($laFile)
+        $eol = if ($la.Contains("`r`n")) { "`r`n" } else { "`n" }
+        $block = ([IO.File]::ReadAllText((Join-Path $here 'link\leonida_account_link.luau')) -replace "`r?`n", $eol).TrimEnd() + $eol
+        $old = [regex]::Match($la, '(?s)-- \[vice-living-link[^\r\n]*.*?-- \[/vice-living-link\][^\r\n]*\r?\n')
+        $tickAt = [regex]::Matches($la, [regex]::Escape('vise.on_tick(function(_dt: number)'))
+        $menuAt = [regex]::Matches($la, '(?m)^    menuTick\(\)\r?$')
+        $histAt = [regex]::Matches($la, '(?m)^                else a\r?$')
+        # A block already there is replaced only when it is one Vice Living shipped, word for word: one Leonida Account's author
+        # took into their own script and changed since stays as they made it. Likewise a script that answers the requests
+        # without our block (their own version of it) is left alone. $shipped: SHA-256 of every earlier block, line ends
+        # and trailing spaces ignored; add the old one's here when link\leonida_account_link.luau changes.
+        $shipped = @()
+        function Get-BlockHash($t) {
+            $n = (($t -replace "`r", '') -split "`n" | ForEach-Object { $_.TrimEnd() }) -join "`n"
+            $sha = [Security.Cryptography.SHA256]::Create()
+            -join ($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($n.Trim())) | ForEach-Object { $_.ToString('x2') })
+        }
+        if ($old.Success) {
+            $oldHash = Get-BlockHash $old.Value
+            if ($oldHash -eq (Get-BlockHash $block)) { Say '  bank link: already in Leonida Account' }
+            elseif ($shipped -contains $oldHash) { $la = $la.Remove($old.Index, $old.Length).Insert($old.Index, $block); [IO.File]::WriteAllText($laFile, $la); Say '  bank link: Leonida Account updated' 'Green' }
+            else { Say "  bank link: Leonida Account has its own version of the link block, left as it is" }
+        } elseif ($la.Contains('leonida_account.request')) {
+            Say '  bank link: Leonida Account answers Vice Living by itself, left as it is'
+        } elseif ($tickAt.Count -eq 1 -and $menuAt.Count -eq 1 -and $histAt.Count -eq 1) {
+            $bak = "$laFile.before-vice-living"
+            if (-not (Test-Path $bak)) { Copy-Item $laFile $bak }
+            # from the end back (menuTick, the tick, the history), so the earlier places don't move
+            $la = $la.Insert($menuAt[0].Index + $menuAt[0].Value.TrimEnd("`r").Length, $eol + '    linkTick()')
+            $la = $la.Insert($tickAt[0].Index, $block)
+            $la = $la.Insert($histAt[0].Index, '                elseif kind == "P" then "Vice Living -" .. a' + $eol + '                elseif kind == "I" then "Vice Living +" .. a' + $eol)
+            [IO.File]::WriteAllText($laFile, $la)
+            Say '  bank link: added to Leonida Account; the old file is kept beside it' 'Green'
+        } else { Say '  bank link: a Leonida Account version this is not for, left as it is (Vice Living works without it)' 'Yellow' }
+    }
 }
 
 if ($bad.Count) { Stop-With ("These files didn't copy right (disk full, or the game still open?):`n  " + ($bad -join "`n  ")) }
-Say 'Done. Start the game and open the phone (D-pad up): the apps are behind its Next Page tile.' 'Green'
+Say 'Done. Start the game and open the phone (D-pad up or the Up arrow). The apps are on its last home page: press Down past the last row (with an older VISE, behind the Next Page tile).' 'Green'
 if ($Host.Name -eq 'ConsoleHost' -and -not $env:VL_NO_PAUSE) { Read-Host 'Press Enter to close' | Out-Null }

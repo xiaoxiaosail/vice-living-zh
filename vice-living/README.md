@@ -1,28 +1,76 @@
 # Vice Living
 
-Buy homes, furniture, businesses, cars and clothes from the game's own phone, then live in them.
+Buy homes, furniture, businesses, cars, clothes and pets from the game's own phone, then live in them.
 
-Vice Living adds six apps to the iFruit phone's home screen: **Real Estate**, **Cars**, **Furniture**, **Businesses**, **Rearrange House** and **Boutique**. Each one lists what you can buy, with the price and the details.
+Vice Living adds seven apps to the iFruit phone's home screen: **Real Estate**, **Cars**, **Furniture**, **Businesses**, **Rearrange House**, **Boutique** and **Pets**. Each one lists what you can buy, with the price and the details.
 
 - **Homes:** buy one outright, or as a cheaper fixer-upper. You can look inside before you buy, go there, go inside once it's yours, and sell it for 70%. A trip from the phone starts when you put the phone away.
 - **Furniture:** bought inside a home you own. It goes into that home's storage until you place it with Rearrange House.
-- **Cars:** delivered beside you (or to the road outside when you're indoors) and kept with their paint and parts. Each one left out in the world has a car marker on the map ("Parked Vehicle"). Bring any saved car to you, or sell it: 60% of what you paid, 10% of its price for one taken off the street.
+- **Cars, boats and aircraft:** a car is delivered beside you (or to the road outside when you're indoors), a boat onto the water, a helicopter or plane onto open ground near you. Each is kept with its paint and parts, and each one left out in the world has a marker on the map. Bring any of them to you, go to them, or sell them: 60% of what you paid, 10% of its price for one taken off the street. The [Mod Shop](#mod-shop) changes paint and parts on any of them.
 - **Garages:** about 140 house garages across the map that no mission uses, for sale under Real Estate > Garages. A garage on a home's lot comes with that home.
-- **Businesses:** shops, restaurants, gas stations, motels and clubs. Each pays its income into BuckMe every in-game day.
-- **Clothes (Boutique):** every piece of the game's wardrobe, about 4,800 of them, the ones no store sells too. That covers T-shirts, shirts, hoodies, jackets, pants, dresses, swimwear, shoes, hats, glasses, masks, watches, jewellery and more. Jason's and Lucia's are listed apart. A piece you buy goes straight into the wardrobe of the lead you're playing, and you put it on at a wardrobe at home (it's offered first there) or in any clothes store's changing room. Another lead's pieces can be browsed but are bought as that lead.
+- **Businesses:** shops, restaurants, gas stations, motels and clubs. Each pays its income into BuckMe every in-game day. Upgrade one three times, for 20% more income each time, or do a restock run for 50% more over the next three days (see below).
+- **Clothes (Boutique):** every piece of the game's wardrobe, about 4,800 of them, the ones no store sells too. That covers T-shirts, shirts, hoodies, jackets, pants, dresses, swimwear, shoes, hats, glasses, masks, watches, jewellery and more. Jason's and Lucia's are listed apart, each piece with a photo of it worn. A piece you buy goes straight into the wardrobe of the lead you're playing, and you put it on at a wardrobe at home (it's offered first there) or in any clothes store's changing room. Another lead's pieces can be browsed but are bought as that lead.
+- **Pets:** 56 animals: 31 dogs, a cat, parrots, rabbits, iguanas, tortoises and a box turtle, and farm animals (chickens, ducks, turkeys, a goat, a sheep, a pig, a cow and a bull). Each has a photo. See [Pets](#pets).
 
-Big purchases are paid from BuckMe (the bank). Pocket cash covers the rest. Either way the money is taken through the game's own spending, as in a store.
+Big purchases are paid from BuckMe (the bank). Pocket cash covers the rest. Either way the money is taken through the game's own spending, as in a store. With [Leonida Account](#leonida-account) installed, its bank account covers what those two can't.
 
-## What you need
+## More to do with what you own
 
-- VODKA (or another layer that runs the game) with ViceHook, which loads `.asi` mods from `mods\`.
-- [VISE](https://github.com/letilav0/VISE) 0.5.2 or newer, and [phone-kit](https://github.com/dazacode/phone-kit) 0.3.0. Together they put the apps on the real phone.
+- **Restock runs:** on one of your businesses in the Businesses app, press **Restock run**. A pink van on the map marks a supplier 0.4 to 2 km away. Go there, then bring the supplies back to the business within 20 minutes. It then makes 50% more for the next three paydays. **Cancel the run** stops it.
+- **Upgrades:** up to three levels per business, each one adding 20% to its income. Each level costs a quarter of the price, times the level. A sale gives back 70% of what you paid for it, upgrades included.
+- **The keys to your businesses:** the doors of a business you own open for you, staff-only ones too (a bank's back office, for one), and walking about inside doesn't get you a wanted level. At any of its doors, **E** / **D-pad right** locks the whole place up, or unlocks it again. It stays locked until you unlock it.
+- **Delivery shifts:** at a door of your business, **hold E** / **D-pad right** to work a shift. You have the first order: a red marker shows the customer's house, 0.3 to 1.5 km away. Get out at the driveway and press **E** to hand it over. Then go back to the business for the next one, five in a shift. Each order pays into the business's takings, plus a 30% tip if you're there early (the time is in the order's message). A late order pays half, and a customer gives up 5 minutes after the time. Hold the button at its door again to end the shift early.
+- **Rating:** every business has a rating from 0 to 5 stars, 3 to start. It moves its income from 30% less (no stars) to 20% more (5 stars). Orders on time, restocks, upgrades and good reviews raise it; late or dropped orders, bad reviews and break-ins lower it.
+- **Prices:** set a business's prices **low**, **normal** or **high** on its page. Low makes 15% less but customers like it (+0.1 star every day). High makes 20% more, and customers grumble (-0.1 star every day).
+- **A manager:** hire one on the business's page. They restock it themselves whenever its stock runs out, and take a quarter of its income for it. Let them go any time.
+- **Something happens:** about one day in four, something happens at one of your places, in the payday message: a glowing or a bad review (high prices and empty shelves bring more bad ones), a break-in that takes half the day's takings (none at a place you've locked up), or a health inspection at a restaurant or bar (an upgraded place, or one with a manager, passes; otherwise a fine).
+- **Renting out a home:** in Real Estate, **Rent it out** finds tenants for one of your homes. They pay about 1/150 of its price every in-game day at midnight, with your businesses' income. While they live there, you can't go in. **Stop renting it out** sends them away. Homes a story mission uses can't be rented, and a fixer-upper needs its repairs done first.
 
-## Install
+## Setup
 
-Close the game, then drag the runner folder (the one holding `mods\`) onto **Install.cmd**, or double-click it and type the folder. It copies `ViceLiving.asi` and the `ViceLiving` data folder into `mods\`, checks every file, and writes the six apps into `scripts\phone_kit\apps\living-*`. It also fixes two lines in phone-kit 0.3.0 that froze the phone after switching apps, keeping the old file beside it (`-NoPhoneKitFix` skips that).
+### What you need
 
-By hand: copy `ViceLiving.asi` and the `ViceLiving` folder into `mods\`, then run `python phone-apps\install.py <runner folder>`.
+- **A runner for the game:** [VODKA](https://github.com/skuza-oss/vodka) or another one that loads `.asi` mods.
+- **[VISE](https://github.com/letilav0/VISE) 0.6 or newer.** It puts the apps on the game's phone.
+- **Something that loads `ViceLiving.asi`:** ViceHook in `mods\`, or VISE's own ViceHook bridge (VISE 0.8 and newer). With the bridge, Vice Living goes in `plugins\` instead (see below).
+- **Microsoft Edge WebView2 Runtime.** Windows 10 and 11 already have it. If the apps say it's missing, get it from Microsoft's WebView2 page.
+
+You don't need phone-kit anymore: from v1.16 the phone is Vice Living's own (see [Credits](#credits)). If phone-kit is installed for other mods, leave it. The two run side by side.
+
+### Install
+
+Close the game first. The release zip is laid out like the game folder: `mods\`, `plugins\`, `scripts\`.
+
+1. **Drag and drop:** copy the zip's `mods`, `plugins` and `scripts` folders into the game folder (the one holding your runner's `mods\` folder), and say yes to merging. That's all.
+   - With VISE's own ViceHook bridge (no `ViceHook.dll` in `mods\`), also move `ViceLiving.asi` and the `ViceLiving` folder from `mods\` to `plugins\`.
+2. **Or the installer:** drag the game folder onto **Install.cmd** (or double-click it and type the folder). It does the same, picks `mods\` or `plugins\` for you, checks every file, tidies up an older install, and adds the [Leonida Account](#leonida-account) link if that mod is there.
+
+Copied only `mods\`? That works too. At the start, `ViceLiving.asi` puts the two pieces it needs outside its folder in place itself, from the copies it keeps in `ViceLiving\phone\`: `scripts\vice_living_phone.luau` and `plugins\ViceLivingLink.asi`. When it had to add the plugin, a message asks you to restart the game once.
+
+What goes where:
+
+| File | What it is |
+|---|---|
+| `mods\ViceLiving.asi` | the mod |
+| `mods\ViceLiving\` | its data, photos and settings. `phone\` holds the apps' pages and `ViceLivingPhone.exe`, which draws them |
+| `plugins\ViceLivingLink.asi` | a small VISE plugin: starts `ViceLivingPhone.exe` and carries the apps' messages (and the Leonida Account link) |
+| `scripts\vice_living_phone.luau` | the VISE script that puts the apps on the phone and shows them on its screen |
+
+Updating from v1.15 or older: install over it as above. On its first start, the new plugin puts back the two phone-kit files that older Vice Living installers changed, and moves the old `living-*` apps out of `scripts\phone_kit\apps\`.
+
+### If the apps don't work
+
+About 40 seconds after the game starts, Vice Living checks that everything is in place. If anything is missing, a message on screen names it. More is in these files:
+
+- `mods\ViceHook.log` (or `vise.log` with VISE's bridge): lines starting `[ViceLiving] phone apps:`.
+- `vise.log`: lines starting `[ViceLiving] phone:` (the script) and `ViceLivingLink`.
+- `mods\ViceLiving\ViceLivingPhone.log`: the page drawer, if it ran into trouble.
+
+Common cases:
+
+- **No apps on the phone:** with VISE 0.9 and newer they're on the home screen's next page: press Down past the last row. With VISE 0.6 to 0.8, use VISE's **Next Page** tile beside the app. If they aren't there at all, check that `scripts\vice_living_phone.luau` and `plugins\ViceLivingLink.asi` are in place and that VISE is loaded (`vise.log` exists).
+- **"ViceLiving.asi isn't running":** the apps are there but can't buy anything. With VISE's bridge, `ViceLiving.asi` and the `ViceLiving` folder belong in `plugins\`. With ViceHook in `mods\`, they belong in `mods\`. The message says which applies.
+- **An app stays dark:** WebView2 is missing, or something stopped `ViceLivingPhone.exe` (some antivirus tools do). Pressing the app again starts it again.
 
 ### Project ReVIve
 
@@ -30,14 +78,15 @@ Vice Living also runs on [Project ReVIve](https://github.com/VictoryX-dev/Revive
 
 ## On the phone
 
-Open the phone (D-pad up, or the Up arrow on a keyboard). The home screen has room for only one added app at a time. Use its **Next Page** tile to flip between the six.
+Open the phone (D-pad up, or the Up arrow on a keyboard). With VISE 0.9.5 or newer, the apps are on the home screen's next page: press Down past the last row. With an older VISE, the home screen has room for only one added app at a time: use its **Next Page** tile to flip between the seven.
 
-Inside an app, use the D-pad (or the arrows), A (or Enter) and B (or Backspace).
+Inside an app, use the D-pad (or the arrows), A (or Enter) and B (or R on a keyboard, the key the phone itself uses for Back). B or R on an app's first page goes back to the home screen.
 
 ## At home
 
-Everything else happens in the world, with no menu. Look at something and its name appears with what you can do. Only the thing in the middle of your view is labelled. Press **E** or **D-pad right** to use it. Hold the button for the second action, where there is one.
+Everything else happens in the world, with no menu. Look at something and its name appears with what you can do. Only the thing in the middle of your view is labelled. Press **E** or **D-pad right** to use it. Hold the button for the second action, where there is one. The prompts name the keys of what you used last: keyboard keys, or a controller's buttons (Cross, Circle, L1... on a PlayStation pad).
 
+- **Your keys:** the real doors of a home you own unlock as you come near and lock again when you've gone, so you walk in and out through the front door like the owner: no kicking it in, and no police. A wanted level that starts at your own home is cleared.
 - **Front door:** go outside. Outside your home, looking at the house offers **Go inside**. The first time, the place you stand becomes the front door.
 - **Safe:** stands against a wall near the way in. Tap to put all your cash in; hold to take it out. Selling the home pays out what's in it.
 - **Beds**, yours and the house's own (look at one): sleep until 07:00 at night, or take a 3-hour nap by day. Either one heals you, and you get up beside the bed. Hold to move a bed you bought.
@@ -47,19 +96,53 @@ Everything else happens in the world, with no menu. Look at something and its na
   - Anything of yours standing on it (a lamp on a table) is carried with it and put down with it.
   - It can't block where you come in, the safe or a fixer-upper's tools: "Not here" says which.
   - A painting or frame put down facing a wall hangs on the wall at eye height, slid along it to where it fits. It needs a flat solid wall: not glass, a doorway, a pillar or another frame. Hold the button at a hung piece to turn it round.
+- **Life at home:** the home's own things work too. Look at one and press **E**: a **fridge** for a drink (heals a quarter; hold at the house's own fridge for a snack, which heals all of it), a **cooker** to cook a meal (heals all of it), a **sink** to wash up, a **shower** or **bath** to wash off blood and dirt, **gym equipment** (treadmill, weight bench, exercise bike, dumbbells) to work out and get your stamina back. The screen goes dark for a moment and a little time passes, as when you sleep. A **mirror** turns the camera round so you can see yourself for 15 seconds (**E** again, or walking off, puts it back sooner). A fridge, cooker, sink, shower, bath or mirror you buy in the Furniture app works the same way; holding the button moves it.
 - **Fixer-uppers:** every job puts its tool out in the room: a broom to sweep, a mop bucket, a toolbox, a drill, a spray bottle or a cleaning trolley. Use the tool to do the job. Each finished job leaves the home in better shape.
 
 The button does nothing while LB or RB is held, while the phone is out, or while the Kerosene or Character Creator menu is open. So their button combinations never trigger it.
+
+## Pets
+
+Buy a pet in the **Pets** app and give it a name, on the D-pad or controller with the letter grid, with the keyboard in the text box, or from a list. Pets belong to Jason and Lucia both, as homes do. Rename one at any time from its page under **My Pets**.
+
+- **At home:** a pet lives in one of your homes (the one you're in when you buy it, else your first). It's there walking about when you go in.
+- **With you:** up to three pets follow you. In a car they ride along with you and get out beside you. One left behind, or stuck on a roof or behind a fence, is brought back to you.
+- **At a pet:** E / D-pad right pets it (a dog barks back). Hold to send it home, or to take it with you. The app does the same from anywhere: **Bring to me**, **Send home**, **Live here** (the home you're in), **Rename** and **Give away**.
+- **Fights:** the bigger dogs and the bull join in when someone fights you, on your side. Pets can't be hurt and never run off. Someone with a gun doesn't turn it on a pet; only fists and melee are aimed at one, and it shrugs those off.
+
+Pets are kept in `ViceLiving\pets.ini`. Not yet: tricks such as sit and stay (this game's dogs have no sit animation a script can start that was found so far).
 
 ## Garages
 
 Buy a garage in **Real Estate > Garages**. They're listed by area, cheapest first, with how many cars fit (1 to 4). A garage built onto a home, or on its lot, isn't sold on its own: it comes with the home, and the home's page says so.
 
-- **Park:** drive up to the garage door and press **E** or **D-pad right**. The car goes inside with its paint and parts, and you're left standing at the door.
-- **Take out:** on foot at the door, press **E** or **D-pad right**. With more than one car inside, hold the button to pick the next one. The car comes out on the driveway with you in it.
+- **The door:** the garage's real roller door goes up as you come up to it, on foot or driving, and comes down once you've gone.
+- **Park:** drive in through the open door and stop, then press **E** or **D-pad right**: the car is kept there with its paint and parts. Or press it at the door without driving in. You're left standing at the door.
+- **Take out:** on foot at the door (or inside), press **E** or **D-pad right**. With more than one car inside, hold the button to pick the next one. The car comes out inside the garage, facing the open door, with you in it; where the garage is too full of boxes for it, it comes out on the driveway.
 - **Sell:** from the garage's page, for 70% of what you paid. Take the cars out first. A home's garage goes when you sell the home, and any cars in it go back to your car list, where **Bring It Here** fetches them.
 
 Owned garages have a car marker on the map.
+
+## Boats and aircraft
+
+Bought from the Cars app like a car, under **Boats**, **Helicopters** and **Planes**.
+
+- **A boat** is delivered onto open water near you, up to about 200 m away, pointing out to sea. If there's none, it goes to Manatee Harbor Marina (or Peacock Bay's Pier 2 for one up to 19 m), and the app says where. A boat left on the water drops anchor and stays put; it lets go when you drive off.
+- **A helicopter** is put down on open, level ground under open sky, off the road where there's room (traffic shoves one left on a road). If there's none within 150 m, it goes to the helipad at Southpoint Airfield.
+- **A plane** needs open, level ground for its wings and a clear run ahead of it to taxi out: a small one finds room on a wide street or a car park, a big one on an airfield. With no room near you, one up to 22 m goes to Southpoint Airfield. A bigger one has to be bought at the airfield, where there's room on the field.
+- **Go There** takes you to one that's far away (into a boat's driver's seat). **Bring It Here** fetches it near you the same way it was delivered.
+- Boats and aircraft don't go into a garage. They stay where you leave them, and come back there when you return.
+- Boats are priced by their length: about $9,500 for a kayak, $60,500 for an 8 m dinghy, $288,500 for an 18 m yacht.
+
+## Mod Shop
+
+On a vehicle's page in **Cars > My Garage**, **Mod Shop** opens when you're in it or standing beside it. It works on cars, bikes, boats, helicopters and planes: whatever that vehicle's mod kit has, such as paint and finishes, liveries and wraps, wheels and tyres, body parts, engine and performance, lights, window tint, interior colour and trim.
+
+- Highlight a part and it goes on the vehicle so you can see it. Stand a few steps from the vehicle to see the outside; on foot you're turned to face it. In it, you see it from your seat.
+- Press twice to buy. A part you've bought stays on the vehicle and is saved with it. Leaving a kind of part takes off whatever you only looked at.
+- **Take It Off** (free) is there for parts a vehicle can do without, such as a spoiler, a livery or neon.
+- Prices follow what the vehicle is worth: about 1% of it for paint, 3% for a livery or wheels, 6% for performance, at least a few hundred dollars each.
+- Putting the phone away, walking off or driving off closes the shop.
 
 ## Insurance
 
@@ -100,10 +183,20 @@ A free camera over the home you're in, as in The Sims. Open the app and choose *
 - **Storage** holds what you bought and haven't placed yet, plus what you put away. It's shared by all your homes: your own pieces stored in another home are listed too ("In ..."), and placing one moves it here. Pressing X / Delete twice on an item in storage sells your own pieces for half price, or throws away the house's.
 - Selling the home brings all of the house's own furniture back. Your own furniture sells with it, for half of what it cost: the phone's Sell button shows the total.
 
+## Leonida Account
+
+[Leonida Account](https://github.com/wnonymoux-rgb/leonida-account) by wnonymoux-rgb is a bank mod for VISE 0.8.0 and newer. It adds an account at the game's bank tellers, kept in your story save. Vice Living works with it when it's installed:
+
+- When neither pocket cash nor BuckMe can pay for something on its own, whichever holds more pays what it can, and your account pays the rest. BuckMe always keeps $1 then, as Leonida Account keeps it.
+- Income that BuckMe can't take (the game's account limit grows with the story) goes into your account instead of waiting. With `income=bank` in `mods\ViceLiving\bank.ini`, all of it goes there.
+- The apps show your account balance beside BuckMe.
+
+The two mods talk over VISE's event bus. `plugins\ViceLivingLink.asi` is a small VISE plugin that carries the messages. The installer also adds a short block to Leonida Account's script that answers them (`link\leonida_account_link.luau`), and keeps the old file beside it. `-NoBankLink` skips both. Without Leonida Account, nothing changes.
+
 ## Photos
 
-The photos are taken in the game by Vice Living's photo studio. Put a line in `mods\ViceLiving\command.txt`, for example `phone shoot homes`, `phone shoot biz`, or `phone studio` followed by `phone shoot cars`. The studio stops as soon as you press a key or touch the controller.
+The photos are taken in the game by Vice Living's photo studio. Put a line in `mods\ViceLiving\command.txt`, for example `phone shoot homes`, `phone shoot biz`, `phone shoot clothes` (the Boutique's, on a stand-in of Jason's or Lucia's model), `phone shoot pets`, or `phone studio` followed by `phone shoot cars`. The studio stops as soon as you press a key or touch the controller.
 
 ## Credits
 
-Vice Living is built with the shared helper code of [Kerosene](https://github.com/ACDevkit/Kerosene) (MIT License, © ACDevkit and the Kerosene contributors). That code covers logging, money, teleporting, spawning, car parts and the game calls; see `LICENSE-Kerosene`. The homes, furniture, businesses, garage, photo studio and phone apps are Vice Living's own.
+Vice Living is built with the shared helper code of [Kerosene](https://github.com/ACDevkit/Kerosene) (MIT License, © ACDevkit and the Kerosene contributors). That code covers logging, money, teleporting, spawning, car parts and the game calls; see `LICENSE-Kerosene`. The homes, furniture, businesses, garage, photo studio and phone apps are Vice Living's own. [Real Garages VI](https://portwatch-vi.xyz/mods/#real-garages-vi) (korpsicle, MIT License) showed how to put a delivered boat on the water, where its marina and airfield spots are, and the shape of a phone mod shop. The phone (the page drawer `ViceLivingPhone.exe`, the page kit in `phone\sdk\` and `vice_living_phone.luau`) is a fork of [phone-kit](https://github.com/dazacode/phone-kit) 0.3.0 by dazacode (MIT or Apache-2.0, see `licenses\`), changed so Vice Living carries everything it needs. The Leonida Account link uses VISE's SDK header (`link\vise.h`, MIT License, see `link\LICENSE-VISE`).

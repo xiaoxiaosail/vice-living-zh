@@ -2,6 +2,133 @@
 
 Each version's zips are on the [Releases](../../releases) page. Updating keeps your homes, furniture, cars and garages: they live in files the release doesn't have.
 
+## v1.17: run your businesses, live in your home
+
+### New: running a business
+
+- **Delivery shifts.** At a door of a business you own, hold **E** / **D-pad right** to work a shift. You start with the first order: a red marker shows the customer's house, 0.3 to 1.5 km away. Get out at the driveway and press **E** to hand it over, then go back for the next one, five in a shift. Each order pays into the business's takings, with a 30% tip if you're early. Late orders pay half, and a customer gives up 5 minutes after the time. The food place delivers food, the gas station a can of fuel, the shop its shopping.
+- **A rating for every business**, 0 to 5 stars, 3 to start. It moves the business's income from 30% less to 20% more. Orders on time, restocks, upgrades and good reviews raise it; late or dropped orders, bad reviews and break-ins lower it. The app shows it on the business's page.
+- **Prices:** low, normal or high, on the business's page. Low makes 15% less and customers like it; high makes 20% more and they grumble. The rating moves a little every day either way.
+- **Managers.** Hire one on the business's page: they restock it whenever its stock runs out, for a quarter of its income.
+- **Something happens** about one day in four: a glowing or a bad review, a break-in that takes half the day's takings (none at a place you've locked up at its door), or a health inspection at a restaurant or bar (pass it with an upgrade or a manager).
+
+### New: life at home
+
+- **The home's own things work.** Look at one and press **E**: the **fridge** for a drink (hold at the house's own fridge for a snack), the **cooker** to cook a meal, the **sink** to wash up, the **shower** or **bath** to wash off blood and dirt, a **treadmill**, **weight bench**, **exercise bike** or **dumbbells** to work out. Drinks, snacks and meals heal you; a workout brings your stamina back. The screen goes dark for a moment and a little time passes, as when you sleep: this version of the game can't play those animations on the player yet.
+- **Mirrors:** the camera turns round so you can see yourself for 15 seconds. **E** again, or walking off, puts it back sooner.
+- A fridge, cooker, sink, shower, bath or mirror you buy in the Furniture app works the same way; holding the button moves it.
+
+### Fixed
+
+- At a business's door, the **lock** prompt could flicker or not show while you looked at the middle of the door: it only counted when you looked near the hinge. It now shows wherever on the door you look.
+
+### Changed
+
+- The Character Creator's code has its own repository now, [pictoe/character-creator](https://github.com/pictoe/character-creator). **CharacterCreator.zip** is still in every Vice Living release, as an optional download.
+
+### For modders
+
+- `living.txt`: the things you can use at home, by kind (`fridge|mint_fridge_com_01a`). Made by `homes\make_living.py` from the public object list of [ragetools/vi-data](https://github.com/ragetools/vi-data).
+- `biz shift ID`, `biz shift`, `biz shift end`, `biz deliver`, `biz rep ID`, `biz event KIND`; `homes lifego KIND`, `homes lifeuse KIND [hold]`, `homes life`, `homes prompt` (what E would do now), `homes scene NAME [place]`; `doors stepto`. `homes objs` marks things you can use with their kind.
+
+### Thanks
+
+The ideas for shifts, managers and events came from other mods on [Portwatch](https://portwatch-vi.xyz/mods/): Blue Collar Jobs by kingofkfcjamal (delivery jobs with an early bonus), tcat's AIO (running a business at its counter) and Dirty Money (break-ins). Their code isn't used: Vice Living's is its own.
+
+## v1.16.1: parked cars stay parked (#10, for real)
+
+### Fixed
+
+- **A car you park comes back (#10).** v1.16 fixed the mod losing track of the car, but the real cause was the game itself. When a mod deletes a car you've driven, the game makes it again 10 to 20 seconds later, where you last left it, as a car nobody owns: that's the copy that showed up with its map marker. It happened here too, every time, once the car had been driven into the garage. Vice Living no longer deletes the car. It moves it out of sight and hands it back to the game, whose own clean-up removes it within a minute, and nothing comes back. The same goes for every other time Vice Living takes one of your cars out of the world: when you go far from it, Bring It Here, insurance and selling.
+
+### For modders
+
+- `garage pool [R]`: every vehicle in the game's own vehicle list within R m. The script's nearby-vehicle list misses some, including the copies from #10.
+- `homes objs [R] [FILTER]`: every object within R m from the game's object list, named where Vice Living knows the model.
+
+### Tested
+
+- #10 with real keys: a car driven into Garage 19 and parked with E made a copy every time on v1.16 (6 of 6), and none with this fix (also after leaving the area and coming back). The test suite now drives the car with real keys, parks it, and checks the game's own vehicle list 25 s later: it fails on v1.16 and passes on v1.16.1.
+- Driving into a garage under your own control works (steered in, E parked it inside).
+- A car you drove, left 900 m away and come back to: one car, not two.
+
+## v1.16: its own phone, keys to your places, real garage doors, boats, aircraft and a Mod Shop
+- **New: Vice Living has its own phone now.** The apps used to run through phone-kit, and most "the apps don't work" reports (#3, #7, #8) came from how phone-kit was set up or where it looked for files. Vice Living now carries its own copy of that code (a fork of phone-kit, MIT / Apache-2.0, see Credits), so nothing depends on phone-kit's version or setup. phone-kit can stay installed for other mods: the two run side by side.
+- **Drag and drop:** the release zip is laid out like the game folder (`mods\`, `plugins\`, `scripts\`). Copy those folders in and you're done. Copied only `mods\`? `ViceLiving.asi` puts the other two pieces in place itself on the first start and asks for one restart. About 40 seconds in, it checks that everything is in place and says on screen what's missing, if anything. The README's new **Setup** section lists what goes where and what to check.
+- **Fix:** leaving an app could show the phone's lock screen (the passcode keypad) instead of the home screen.
+- **Fix (#6):** with VISE 0.9.5, the arrow keys inside an app also turned the home screen's pages underneath. The home screen now waits while an app is open.
+- **Fix (#7):** the phone could stay stuck on an app's screen after you left it.
+- **New: the keys to your home (#9).** The real doors of a home you own unlock as you come near and lock again when you've gone. Walk in and out through the front door like the owner: no kicking it in, and no police.
+- **New: the keys to your businesses (#9).** The doors of a business you own open for you, staff-only ones too (a bank's back office), and walking around inside doesn't get you a wanted level. At any of its doors, E / D-pad right locks the whole place up, or unlocks it again.
+- **New: real garage doors (#9).** Your garage's roller door goes up as you come up to it and comes down once you've gone. Drive in, stop and press E / D-pad right to park it there. A car you take out comes out inside the garage, facing the open door, with you at the wheel. Parking at the door without driving in still works.
+- **New: controller prompts (#9).** Every prompt now names the keys of what you used last: keyboard keys, or the controller's buttons (Cross, Circle, L1... on a PlayStation pad). That covers the E prompt at things in your home, garage doors and all of Rearrange House's lines.
+- **Fix (#10):** a car parked in a garage after taking it out could come back outside with its map marker, and the garage's list got a second copy of it. On some setups the game hands out a different handle for the same car; Vice Living now also knows the car by its model and place. Cars bought in a shop park too. Thanks to JavaFaSchifo for the report and the first fix.
+- **New: a Mod Shop in the Cars app.** On a vehicle's page in **My Garage**, **Mod Shop** opens when you're in it or standing beside it. It works on cars, bikes, boats, helicopters and planes, with whatever that vehicle's mod kit has: paint and finishes, liveries and wraps, wheels and tyres, body parts, engine and performance, lights, window tint, interior colour and trim. Highlight a part and it goes on the vehicle so you can see it; press twice to buy it. What you buy stays on the vehicle and is saved with it, and leaving a kind of part takes off what you only looked at. **Take It Off** (free) is there for parts a vehicle can do without. Prices follow what the vehicle is worth. Kerosene isn't needed for it.
+- **New: boats are delivered onto the water.** A boat you buy or bring goes onto open water near you, pointing out to sea, instead of the street. With no water near you it goes to Manatee Harbor Marina or Peacock Bay's Pier 2, and the app says where. A boat left on the water drops anchor and stays where you left it.
+- **New: helicopters and planes are delivered where they can fly.** A helicopter goes onto open, level ground under open sky, off the road where there's room. A plane gets open ground for its wings and a clear run to taxi out. With no room near you, they go to Southpoint Airfield. A plane too big for that (an airliner) is bought at the airfield, where there's room on the field.
+- **New: Go There** for a vehicle of yours that's far away. It takes you to it, into a boat's driver's seat.
+- **Boats are priced by their length.** A kayak cost $473,500 before; now it's $9,500, a dinghy $60,500 and an 18 m yacht $288,500.
+- Boats and aircraft don't go into a garage: they stay where you leave them.
+- **Fix:** a helicopter or plane could be sized as a car and put down on top of you. The game's sizes are now read for vehicles up to an airliner's, and one whose size the game won't give isn't placed.
+- **Not yet (#9):** removing clothes lying on floors in Rearrange House. None of the homes checked had loose clothes the crosshair misses, so what they are isn't known yet. Say which home they're in (a screenshot helps) and they're next.
+- **Thanks** to [Real Garages VI](https://portwatch-vi.xyz/mods/#real-garages-vi) (korpsicle, MIT License): how to put a boat on the water, the marina and airfield spots, and the shape of a phone mod shop came from it. And to johnbgd for the suggestions in #9.
+- **New (for modders):** `doors near | keys | open | shut | lock | unlock`, `biz test | untest`, `garages where | intoroom`, `shop state | hold | open | kind | try | buy | off | close` and `garage give MODEL | go N` in `ViceLiving\command.txt`.
+- **Tested with real presses:** walking out of and back into an owned mansion through its front door; locking and unlocking a bank at its door with E; driving out of a garage through its open door; the apps (opening, Back, switching apps, buying) on VISE 0.6, and on VISE 0.9.5 beside phone-kit's own app; the Mod Shop in a car and on a boat; a boat onto the water, a helicopter in an empty lot, a plane and an airliner at the airfield. Plus the full test run on both.
+- **Not tested:** driving in through a garage door with real presses (the test drive slid past it; parking inside was tested with the car put there), a plane taking off from where it was put, and a real controller (the pad wording was switched on by a test command).
+
+## v1.15.1: VISE 0.9.5
+- **Fix:** with VISE 0.9.5, one press of an arrow key moved two rows in the apps, Enter went two pages deep, and R went back two pages. VISE 0.9.5 also turns those keys into controller presses, so each arrived twice. Install.cmd now changes one more line in phone-kit: the controller copy is skipped while the same key is held on the keyboard. A real controller works as before.
+- **VISE 0.9.5's phone home screen** has no Next Page tile: the apps are on the next page, press Down past the last row. The README and Install.cmd say so.
+- **Tested on VISE 0.9.5** (its own ViceHook bridge): installing over v1.15, the apps on the home screen's pages, and in the apps Down, Enter and R with real presses (one row and one page each). Plus the full test run.
+
+## v1.15: Pets
+- **New: a Pets app.** Buy one of 56 animals: 31 dogs, a cat, parrots, rabbits, iguanas, tortoises and a box turtle, and farm animals (chickens, ducks, turkeys, a goat, a sheep, a pig, a cow and a bull). Each has a photo taken in the game. Pets belong to Jason and Lucia both, as homes do.
+- **Name it** when you buy it, or rename it later from its page under **My Pets**. Spell the name on the letter grid with the D-pad, type it in the text box with the keyboard, or pick one from the list.
+- **A pet lives at one of your homes** and walks about there when you go in. **Up to three come with you**: they follow you, ride along in your car and get out with you, and one that falls behind or gets stuck on a roof or behind a fence is brought back to you.
+- **At a pet, E / D-pad right pets it** (a dog barks back). Hold it to send the pet home, or to take it with you. The app does the same from anywhere: **Bring to me**, **Send home**, **Live here**, **Rename** and **Give away**.
+- **Fights:** the bigger dogs and the bull join in on your side when someone fights you. Pets can't be hurt and never run off. Someone with a gun doesn't turn it on a pet.
+- **Fix (#6):** on some PCs the arrow keys didn't move through the apps, while R still went back. The arrows reach the apps through phone-kit's plugin, and R through VISE's own input. Install.cmd now also sends the arrows and Enter through VISE's input, and phone-kit's app script counts a key that arrives both ways only once. Tested with phone-kit's keyboard route switched off: the arrows and Enter still worked. With both on, each press moved one row.
+- **Fix:** v1.14's Install.cmd didn't put the Boutique's 4,825 photos into the app, so the Boutique still showed grey letters. The photos were in the zip, but only the test installer used them. Run v1.15's Install.cmd and the photos are there.
+- **New (for modders):** `phone shoot pets [N]` in `ViceLiving\command.txt` photographs the pets for the app, and `pets list | buy | rename | home | along | use | out` test them.
+- **Not yet:** tricks such as sit and stay. No sit or lie-down animation a script can start was found for this game's dogs.
+- **Tested with real presses:** the Pets app (browsing, the name page's letter grid, buying a named dog), the app list's new Pets slot, and the arrows in the apps; in the game, petting, a pet following you outside and riding in a car, and a pet joining a fist fight. Plus the full test run on ViceHook in `mods\` and on VISE's own bridge.
+
+## v1.14: photos for the Boutique
+- **New: every piece in the Boutique has a photo.** All 4,825 pieces now show a picture instead of a grey letter. A category's list shows each piece as a card with its photo, and a piece's own page shows it large. Each photo was taken in the game on Jason's or Lucia's model and framed on where the piece is worn: the head for hats, glasses and masks, the ear for earrings, the wrist for watches and bracelets, the feet for shoes, and the whole figure for dresses and swimsuits.
+- **The models are dressed.** Each piece is shown over plain clothes (a white tee or tank, jeans or joggers, and a bra on Lucia), so nothing looks bare. Where a piece takes the other clothes off with it, they are put back on after it. A few pieces can't have anything worn under them: Lucia's open zip hoodies and see-through mesh tops, and the motocross chest guards. These are shown from behind or as a close crop.
+- **Fix:** a long prompt at a wardrobe, such as "Wear outfit 1: Void Varsity Jacket (Midnight Blue & White)", ran out past its dark box. The box at homes and garage doors now grows with its line.
+- **New (for modders):** the photo studio can shoot clothes with `phone shoot clothes [N] [M|F|ITEM[,ITEM...]|sample]` in `ViceLiving\command.txt`. With item ids, give N first (0 for all). It dresses a stand-in of Jason's or Lucia's model, so the lead you play and their wardrobe are never touched. A `view.<ITEM>=front|back|chest|close` line in `phone\studio.ini` changes how one piece is framed.
+- **Tested with real presses:**
+  - the Boutique's photo cards and piece pages;
+  - "Not enough money" in the Boutique, Cars and Furniture;
+  - Rearrange House's buy bar (F, sorting, buying and placing a piece, and its "not enough money");
+  - the home wardrobe's E and hold E.
+
+  Plus the full test run on ViceHook in `mods\` and on VISE's own bridge.
+
+## v1.13: more to do with what you own, and the Leonida Account link
+- **New: restock runs.** On one of your businesses in the Businesses app, press **Restock run**. A pink van on the map marks a supplier 0.4 to 2 km away. Pick the supplies up there, then bring them back within 20 minutes. The business then makes 50% more for the next three paydays.
+- **New: business upgrades.** Up to three levels, each adding 20% to the business's income. A level costs a quarter of the price, times the level. Selling gives back 70% of what you paid, upgrades included.
+- **New: renting out a home.** In Real Estate, **Rent it out** finds tenants for one of your homes. They pay about 1/150 of its price every in-game day at midnight, with your businesses' income. While they live there you can't go in; **Stop renting it out** sends them away. Homes a story mission uses can't be rented, and a fixer-upper needs its repairs finished first.
+- **New: [Leonida Account](https://github.com/wnonymoux-rgb/leonida-account) works with Vice Living (#4).** That mod adds a bank account at the game's tellers. When neither pocket cash nor BuckMe can pay for something on its own, the one holding more pays what it can and your account pays the rest. BuckMe keeps $1, as Leonida Account keeps it. Income that BuckMe can't take (the game's account limit) goes into your account instead of waiting. Set `income=bank` in `mods\ViceLiving\bank.ini` to send all of it there. The apps show your account's balance beside BuckMe. The two mods talk over VISE's event bus through a small VISE plugin, `plugins\ViceLivingLink.asi`. Install.cmd also adds a short block to Leonida Account's script that answers it, keeping the old file beside it. Without Leonida Account nothing changes.
+- **Fix:** Jason's pieces in the game's women's aisles were listed in the Boutique as "Bikini Bottoms & Leggings" and "Bras & Bikini Tops". They are men's leggings, briefs and sports tops, and are now listed as **Leggings & Briefs** and **Sports Tops**.
+- **Fix:** Go There to the Xero Gas Station in Ambrosia landed about 30 m away, outside a farm-supply store, and its photo showed that store. It now lands under the station's canopy, with a new photo.
+- **Looked into:** the phone not opening right after standing up from a seat. Sitting down and standing up with E, then opening the phone at once and again 3 s later, worked every time, so nothing was changed. If it happens again, please say which seat and what you pressed.
+- **Tested with real presses:** buying a car with BuckMe and the bank together, an upgrade, a restock run, renting a home out, and the Boutique's new categories; plus the full test run on ViceHook in `mods\` and on VISE's own bridge.
+- **Updated after release:** ViceLiving.zip was replaced with one whose installer leaves Leonida Account alone when its own script already has a version of the link that differs from Vice Living's (for example after its author takes the change in). Nothing else in the zip changed.
+
+## v1.12: a big round of bug fixes
+Found by playing every phone app and Rearrange House with real key presses, as you would, not only through test commands.
+
+- **Fix:** pressing Buy in a phone app without enough money showed "Buying…" and then nothing happened. The game's own "not enough money" message doesn't show while the phone is out. The app now tells you straight away, for example "Not enough money: $4,909 cash, $34,064 in BuckMe". This works in every shop: homes, fixer-uppers, garages, furniture, cars, businesses and the Boutique.
+- **Fix:** on a keyboard, nothing went back a page in the apps. Backspace, which the README named, never did, and Esc opens the game's pause menu. Now **R**, the key the phone itself shows for Back, goes back a page, and on an app's first page back to the home screen. Install.cmd changes one more line in phone-kit for this, keeping the old file beside it.
+- **Fix:** selling a car left the app on an empty "Gone" page. With more than one car, it could show the next car instead, with its Sell button under the cursor. A sale now takes you back to the list, for cars, homes, garages and businesses.
+- **Fix:** the car buttons (Bring It Here, Sell, Claim Insurance) named a car only by its place in your garage list. If the list changed between opening the page and pressing (a car bought or sold meanwhile), the button could act on a different car. They now name the car by its model too, and refuse if it's gone.
+- **Fix:** Start Rearranging waits for you to put the phone away. If you opened another app instead, Rearrange House started the next time you put the phone away, even minutes later in the middle of something else. Now any other phone action cancels it, and it gives up after 2 minutes, as Go There does. Start Rearranging also cancels a Go There or Look Inside still waiting, so the two can't both happen.
+- **Fix:** in Rearrange House, flying down (Q / LT) went through the floor into the dark under the house. The camera now stops just above whatever is under it. Stairs and lower floors can still be reached.
+- **Fix:** the fixer-upper job "Clean the windows" turned Jason to the nearest wall, often a painting or a plain wall: the check that looks for walls sees through glass. It now finds the nearest window within 3.5 m and cleans that.
+- **Tested with real presses:** the "not enough money" answer for a home, a garage and a business; buying and selling cars from BuckMe, Bring It Here from indoors, buying furniture and placing it in Rearrange House, sitting on it, buying clothes in the Boutique, and the full test run (on ViceHook in `mods\` and on VISE's own bridge).
+
 ## v1.11.7: garage cars, fixer-upper jobs and carried chairs
 - **Fix:** taking a car out of a garage with a busy driveway could put it into the hedge or fence beside it. Jason was stuck in the car, and it soon counted as wrecked. The car now comes out only where the whole car fits, else on the road nearby.
 - **Fix:** fixer-upper jobs took their height from where you stood when you arrived. Standing on a stair or a step put the tools and the jobs on top of sideboards, with Jason standing on the furniture to work. Jobs now go on the house's floor. The safe had the same problem and now always goes on the floor by the way in.
