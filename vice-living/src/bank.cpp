@@ -155,7 +155,7 @@ Reply waitFor(int id, double secs) {
     }
     g_replies.erase(id);
     Reply r;
-    r.error = "the bank didn't answer";
+    r.error = "银行没有回应";
     return r;
 }
 }  // namespace
@@ -205,12 +205,12 @@ void tick(double now) {
 // Worker fiber. The amount taken from the account: `amount`, or 0 when the bank refused or didn't answer.
 int64_t take(int64_t amount, const std::string& note, std::string* why) {
     if (amount <= 0) return 0;
-    if (!g_linked) { if (why) *why = "no bank"; return 0; }
+    if (!g_linked) { if (why) *why = "未连接银行账户"; return 0; }
     const int id = request("take", amount, note);
-    if (!id) { if (why) *why = "the bank couldn't be reached"; return 0; }
+    if (!id) { if (why) *why = "无法连接银行"; return 0; }
     const Reply r = waitFor(id, 4.0);
     if (r.balance >= 0) g_balance = r.balance;
-    if (!r.ok) { if (why) *why = r.error.empty() ? "the bank refused" : r.error; return 0; }
+    if (!r.ok) { if (why) *why = r.error.empty() ? "银行拒绝了扣款" : r.error; return 0; }
     util::log("bank: took %lld for \"%s\", the account holds %lld", (long long)r.amount, note.c_str(), (long long)r.balance);
     return r.amount == amount ? amount : 0;
 }

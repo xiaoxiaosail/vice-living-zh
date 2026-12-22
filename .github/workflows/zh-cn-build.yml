@@ -1,7 +1,11 @@
-name: zh-CN build (MSVC) + checks + payload
+name: zh-CN build (MSVC) + checks + payload (v1.17)
 
-# 简体中文汉化版：用官方 build.bat（MSVC cl /std:c++17 /MT /utf-8）编译 ViceLiving.asi，
-# 再校验语言包与 app.js，最后打包成可直接覆盖的 payload 目录。
+# 简体中文汉化版（v1.17）：用官方 build.bat（MSVC cl /std:c++17 /MT /utf-8）编译 ViceLiving.asi 与 ViceLivingLink.asi，
+# 再校验 C++ 源码 / 手机 App（phone-apps/app）/ 语言包，最后按 v1.17 的 VISE 手机宿主布局打包成 payload 目录：
+#   mods/ViceLiving.asi
+#   mods/ViceLiving/locales/{zh-CN.ini,en-US.ini}
+#   mods/ViceLiving/settings.ini
+#   mods/ViceLiving/phone/app/{app.js,apps.json,index.html}
 on:
   push:
     branches: [ zh-cn ]
@@ -18,15 +22,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: app.js syntax check
-        run: node --check vice-living/phone-apps/template/app.js
+      - name: phone app syntax check
+        run: |
+          node --check vice-living/phone-apps/app/app.js
+          node --check vice-living/phone-apps/sdk/vl-phone.js
       - name: zh-CN locale format check (same rules as Kerosene i18n.cpp)
         run: python zh-patch/check_locale.py
-      - name: install.py labels sanity
+      - name: localized source / app sanity
         run: |
-          grep -q "('realestate', '房产'" vice-living/phone-apps/install.py
-          grep -q "('boutique', '精品服饰'" vice-living/phone-apps/install.py
-          grep -q 'lang="zh-CN"' vice-living/phone-apps/template/index.html
+          grep -q 'lang="zh-CN"' vice-living/phone-apps/app/index.html
+          grep -q '"label": "宠物"' vice-living/phone-apps/app/apps.json
+          grep -q '"label": "精品服饰"' vice-living/phone-apps/app/apps.json
+          grep -q '"label": "布置房屋"' vice-living/phone-apps/app/apps.json
+          grep -q '改装店：' vice-living/src/modshop.cpp
+          grep -q '未连接银行账户' vice-living/src/bank.cpp
+          grep -q '锁上所有门' vice-living/src/doors.cpp
+          grep -q '你摸了摸' vice-living/src/pets.cpp
+          grep -q '收起手机即可开始布置' vice-living/src/homes.cpp
 
   build:
     runs-on: windows-latest
@@ -36,7 +48,7 @@ jobs:
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
-      - name: Build ViceLiving.asi with the repo's own build.bat (MSVC)
+      - name: Build ViceLiving.asi + ViceLivingLink.asi with the repo's own build.bat (MSVC)
         shell: cmd
         run: vice-living\build.bat
       - name: Inspect the built DLL (imports + zh-CN strings)
@@ -44,11 +56,12 @@ jobs:
         run: |
           $f = 'vice-living\build\ViceLiving.asi'
           if (-not (Test-Path $f)) { throw 'ViceLiving.asi was not produced' }
+          if (-not (Test-Path 'vice-living\build\ViceLivingLink.asi')) { throw 'ViceLivingLink.asi was not produced' }
           $len = (Get-Item $f).Length
           Write-Host ("ViceLiving.asi: {0:N0} bytes" -f $len)
           $bytes = [IO.File]::ReadAllBytes($f)
           $text = [Text.Encoding]::UTF8.GetString($bytes)
-          $need = @('先摆脱警察', '布置房屋', '请收起手机（B 或 R 键）再出发', '已全部翻修完毕', '把房屋自带物品放回原位', 'zh-CN')
+          $need = @('改装店：', '请收起手机（B 或 R 键）再出发', '未连接银行账户', '锁上所有门', '先买一处住宅', '收起手机即可开始布置', 'zh-CN')
           foreach ($s in $need) { if (-not $text.Contains($s)) { throw "missing zh-CN string in DLL: $s" } }
           $utf16 = [Text.Encoding]::Unicode.GetString($bytes)
           if (-not $utf16.Contains('locales')) { throw 'missing L"locales" in DLL (i18n loader not linked?)' }
@@ -56,7 +69,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ViceLiving-asi-msvc
-          path: vice-living/build/ViceLiving.asi
+          path: |
+            vice-living/build/ViceLiving.asi
+            vice-living/build/ViceLivingLink.asi
           if-no-files-found: error
 
   package:
@@ -68,7 +83,7 @@ jobs:
         with:
           name: ViceLiving-asi-msvc
           path: dl
-      - name: Assemble payload
+      - name: Assemble payload (v1.17 VISE layout)
         run: python zh-patch/assemble_payload.py dl/ViceLiving.asi out
       - name: Write checksums
         run: |

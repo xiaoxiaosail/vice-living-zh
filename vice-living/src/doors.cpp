@@ -174,8 +174,8 @@ bool bizDoorSpot(const Vector3& me, Vector3* at, std::string* label, std::string
         const int p = biz::placeOfDoor(d.at);
         if (p < 0 || homes::doorIsYours(d.at)) continue;
         *at = d.at, *place = p;
-        *label = biz::placeName(p) + (biz::lockedByYou(p) ? ": locked" : ": open");
-        *tap = biz::lockedByYou(p) ? "Unlock the doors" : "Lock the doors";
+        *label = biz::placeName(p) + (biz::lockedByYou(p) ? "：已上锁" : "：营业中");
+        *tap = biz::lockedByYou(p) ? "解锁所有门" : "锁上所有门";
         *hold = biz::shiftHold(p);
         return true;
     }
@@ -184,7 +184,7 @@ bool bizDoorSpot(const Vector3& me, Vector3* at, std::string* label, std::string
 void toggleBiz(int place) {
     const bool on = !biz::lockedByYou(place);
     biz::setLocked(place, on);
-    util::notify(on ? "%s: locked up" : "%s: unlocked", biz::placeName(place).c_str());
+    util::notify(on ? "%s：已上锁" : "%s：已解锁", biz::placeName(place).c_str());
     g_next = 0;  // at once
 }
 

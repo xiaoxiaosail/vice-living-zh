@@ -60,8 +60,18 @@ def main():
                 bad.append((k, f'{specs(e)} != {specs(v)}', v[:60])); dropped += 1
     print(f'zh entries: {len(zh)} (dup keys {zdup}), en entries: {len(en)} (dup keys {edup}), dropped: {dropped}')
     for k, why, v in bad[:20]: print('  DROP', k, why, '|', v)
-    # sanity: some Vice Living keys must exist
-    for key in ('text.5795F224D567F4C8', 'name.category.Sofas', 'name.category.Dresses', 'name.category.Kelly County'):
+    # sanity: some Vice Living keys must exist (v1.11.7 keys + v1.17 additions)
+    def fnv(s):
+        h = 14695981039346656037
+        for b in s.encode('utf-8'):
+            h ^= b
+            h = (h * 1099511628211) & 0xFFFFFFFFFFFFFFFF
+        return '%016X' % h
+    for key in ('text.5795F224D567F4C8', 'name.category.Sofas', 'name.category.Dresses', 'name.category.Kelly County',
+                'text.' + fnv('Boxer (Male)'), 'text.' + fnv('Leghorn Chicken (Hen)'), 'text.' + fnv('Full Builds'),
+                'text.' + fnv('Main Color'), 'text.' + fnv('Restore Skirts'),
+                'name.category.Dogs', 'name.category.Small Pets', 'name.category.Farm',
+                'name.category.Leggings & Briefs', 'name.category.Sports Tops'):
         if key not in zh: print('  MISSING', key); dropped += 1
     if dropped: sys.exit(1)
     print('locale check OK')

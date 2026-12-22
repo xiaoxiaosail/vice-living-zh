@@ -40,8 +40,8 @@ void load() {
     // The list for the phone, written once (it never changes while the game runs): i item, n name, c category, w who, p price
     std::string s = "[";
     for (size_t i = 0; i < g_items.size(); ++i)
-        s += util::fmt("%s{\"i\":\"%08X\",\"n\":%s,\"c\":%s,\"w\":\"%c\",\"p\":%d}", i ? "," : "", g_items[i].id, phone::js(g_items[i].label).c_str(),
-                       phone::js(g_items[i].cat).c_str(), g_items[i].who, g_items[i].price);
+        s += util::fmt("%s{\"i\":\"%08X\",\"n\":%s,\"c\":%s,\"w\":\"%c\",\"p\":%d}", i ? "," : "", g_items[i].id, phone::js(i18n::nameHash("wardrobe_item", g_items[i].id, g_items[i].label)).c_str(),
+                       phone::js(i18n::name("category", g_items[i].cat, g_items[i].cat)).c_str(), g_items[i].who, g_items[i].price);
     util::writeFile(util::dataDir() + L"phone\\clothes.json", s + "]");
     util::log("clothes: %zu pieces for sale", g_items.size());
 }
@@ -54,17 +54,17 @@ char playing() {
     const uint64_t m = game::modelOf(game::basePed());
     return m == kJasonModel ? 'M' : m == kLuciaModel ? 'F' : 0;
 }
-const char* leadName(char who) { return who == 'M' ? "Jason" : "Lucia"; }
+const char* leadName(char who) { return who == 'M' ? "杰森" : "露西娅"; }
 
 void buy(uint32_t id) {
     jobs::post("buy clothes", [id] {
         const Item* it = find(id);
-        if (!it) return util::notify("That piece isn't in the shop");
+        if (!it) return util::notify("商店里没有这件商品");
         const Item item = *it;
         const char now = playing();
-        if (now != item.who) return util::notify("%s is for %s: play as %s to buy it", item.label.c_str(), leadName(item.who), leadName(item.who));
+        if (now != item.who) return util::notify("%s 是%s的：请用%s来购买", i18n::nameHash("wardrobe_item", item.id, item.label).c_str(), leadName(item.who), leadName(item.who));
         const Ped ped = game::basePed();
-        if (wallet::ownsIt(ped, item.id) == 1) return util::notify("%s is in %s's wardrobe already", item.label.c_str(), leadName(item.who));
+        if (wallet::ownsIt(ped, item.id) == 1) return util::notify("%s 已经在%s的衣柜里了", i18n::nameHash("wardrobe_item", item.id, item.label).c_str(), leadName(item.who));
         std::string how;
         if (!homes::payFor(item.price, &how)) return util::notify("%s", how.c_str());
         std::string why;
@@ -78,12 +78,12 @@ void buy(uint32_t id) {
         if (!there) {
             homes::refundTo(item.price);
             util::log("clothes: %08X %s not filed (%d): %s", item.id, item.label.c_str(), r, why.c_str());
-            return util::notify("%s couldn't be added (%s): your %s is back in BuckMe", item.label.c_str(), why.empty() ? "the game said no" : why.c_str(),
+            return util::notify("%s 无法添加（%s）：你的 %s 已退回 BuckMe", i18n::nameHash("wardrobe_item", item.id, item.label).c_str(), why.empty() ? "游戏拒绝了" : why.c_str(),
                                 homes::moneyText(item.price).c_str());
         }
         util::log("clothes: bought %08X %s for %d", item.id, item.label.c_str(), item.price);
         homes::wardrobeBought(item.who == 'M', item.id);
-        util::notify("%s is in %s's wardrobe (%s, %s). Put it on at a wardrobe at home, or in a clothes store", item.label.c_str(), leadName(item.who),
+        util::notify("%s 已放入%s的衣柜（%s，%s）。可在家里或服装店的衣柜处穿上", i18n::nameHash("wardrobe_item", item.id, item.label).c_str(), leadName(item.who),
                      homes::moneyText(item.price).c_str(), how.c_str());
     });
 }
@@ -106,14 +106,14 @@ std::string phoneAct(const std::string& act, const std::string& id) {
     if (!g_loaded) load();
     const uint32_t item = uint32_t(strtoul(id.c_str(), nullptr, 16));
     const Item* it = find(item);
-    if (!it) return "No such piece";
+    if (!it) return "没有这件商品";
     if (act == "buy") {
         const std::string no = homes::cantAfford(it->price);
         if (!no.empty()) return no;
         buy(item);
-        return "Buying " + it->label;
+        return "正在购买 " + i18n::nameHash("wardrobe_item", it->id, it->label);
     }
-    return "Unknown request";
+    return "未知请求";
 }
 // Dev commands (ViceLiving\command.txt "clothes ..."): buy ITEM, owns ITEM, count
 std::string lab(const std::string& sub, const std::string& arg) {

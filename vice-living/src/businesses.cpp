@@ -118,10 +118,10 @@ void addRep(const Place& p, int d) { g_ini.seti("rep." + p.id, std::min(50, std:
 // Prices (v1.17), as The Sims' markup: low makes 15% less but customers like it (+0.1 star each payday), high makes 20% more
 // and they grumble (-0.1 star each payday). 0 low, 1 normal, 2 high.
 int priceOf(const Place& p) { return std::min(2, std::max(0, g_ini.geti("price." + p.id, 1))); }
-const char* priceName(int k) { return k == 0 ? "Low" : k == 2 ? "High" : "Normal"; }
+const char* priceName(int k) { return k == 0 ? "低价" : k == 2 ? "高价" : "正常"; }
 // A manager (v1.17): restocks the place by themself whenever its stock runs out, and takes a quarter of its income for it.
 bool hasManager(const Place& p) { return g_ini.geti("mgr." + p.id, 0) == 1; }
-std::string starsText(int rep) { return util::fmt("%d.%d stars", rep / 10, rep % 10); }
+std::string starsText(int rep) { return util::fmt("%d.%d 星", rep / 10, rep % 10); }
 int64_t upgradeCost(const Place& p) { return levelOf(p) >= kMaxLevel ? 0 : (p.price / 4 * (levelOf(p) + 1) + 2500) / 5000 * 5000; }
 int64_t incomeOf(const Place& p) {
     const int64_t base = p.income * (100 + 20 * levelOf(p)) / 100 * (70 + repOf(p)) / 100 * (priceOf(p) == 0 ? 85 : priceOf(p) == 2 ? 120 : 100) / 100 * (hasManager(p) ? 75 : 100) / 100;
@@ -175,29 +175,29 @@ int64_t dayEvent(std::vector<std::string>* news) {
     int64_t lost = 0;
     if (kind == "review") {
         addRep(p, 3);
-        news->push_back(util::fmt("A glowing review for %s: its rating is %s now", p.name.c_str(), starsText(repOf(p)).c_str()));
+        news->push_back(util::fmt("%s 收到一条好评：评分现在是 %s", i18n::name("location", p.id, p.name).c_str(), starsText(repOf(p)).c_str()));
     } else if (kind == "badreview") {
         addRep(p, -2);
-        news->push_back(util::fmt("A bad review for %s%s: its rating is %s now", p.name.c_str(),
-                                  priceOf(p) == 2 ? " (\"too expensive\")" : boostOf(p) == 0 ? " (\"half the shelves were empty\")" : "", starsText(repOf(p)).c_str()));
+        news->push_back(util::fmt("%s%s 收到一条差评：评分现在是 %s", i18n::name("location", p.id, p.name).c_str(),
+                                  priceOf(p) == 2 ? "（“太贵了”）" : boostOf(p) == 0 ? "（“一半货架都是空的”）" : "", starsText(repOf(p)).c_str()));
     } else if (kind == "breakin") {
         if (g_ini.geti("locked." + p.id, 0) == 1) {
             util::log("businesses: a break-in at %s was stopped by its locked doors", p.name.c_str());
-            news->push_back(util::fmt("Someone tried to break into %s last night, but it was locked up", p.name.c_str()));
+            news->push_back(util::fmt("昨晚有人想闯进 %s，但门锁着没能得手", i18n::name("location", p.id, p.name).c_str()));
         } else {
             lost = incomeOf(p) / 2 / 100 * 100;
             addRep(p, -1);
-            news->push_back(util::fmt("%s was broken into last night: %s of the day's takings gone. Lock it up at its door to keep thieves out.", p.name.c_str(),
+            news->push_back(util::fmt("昨晚 %s 遭窃：当天 %s 的营业额没了。在门口把门锁上可以防贼。", i18n::name("location", p.id, p.name).c_str(),
                                       homes::moneyText(lost).c_str()));
         }
     } else if (kind == "inspection") {
         if (levelOf(p) > 0 || hasManager(p)) {
             addRep(p, 1);
-            news->push_back(util::fmt("%s passed a health inspection", p.name.c_str()));
+            news->push_back(util::fmt("%s 通过了卫生检查", i18n::name("location", p.id, p.name).c_str()));
         } else {
             lost = std::min<int64_t>(2500, incomeOf(p) / 4 / 100 * 100);
             addRep(p, -1);
-            news->push_back(util::fmt("%s failed a health inspection: a %s fine. An upgrade or a manager would have passed it.", p.name.c_str(), homes::moneyText(lost).c_str()));
+            news->push_back(util::fmt("%s 没通过卫生检查：被罚 %s。升级店铺或聘请经理就能通过。", i18n::name("location", p.id, p.name).c_str(), homes::moneyText(lost).c_str()));
         }
     }
     if (!kind.empty()) util::log("businesses: event at %s: %s, lost %lld, rating %d", p.name.c_str(), kind.c_str(), (long long)lost, repOf(p));
@@ -217,7 +217,7 @@ void payday() {
         if (priceOf(p) != 1) addRep(p, priceOf(p) == 0 ? 1 : -1);  // how the customers take its prices
         if (boostOf(p) > 0) {  // a restock lasts kBoostDays paydays
             g_ini.seti("boost." + p.id, boostOf(p) - 1);
-            if (boostOf(p) == 0 && !hasManager(p)) util::notify("%s needs restocking: its extra income has run out", p.name.c_str());
+            if (boostOf(p) == 0 && !hasManager(p)) util::notify("%s 需要补货了：额外收入已用完", i18n::name("location", p.id, p.name).c_str());
         }
         if (hasManager(p) && boostOf(p) == 0) {  // the manager restocks it for the next days
             g_ini.seti("boost." + p.id, kBoostDays);
@@ -227,10 +227,11 @@ void payday() {
     saveIni();
     deposit(total);
     const char* where = bank::linked() && bank::allIncome() ? "bank" : "BuckMe";
-    const std::string what = n && rent ? util::fmt("Your business%s made %s and your tenants paid %s today (%s)", n == 1 ? "" : "es", homes::moneyText(biz).c_str(), homes::moneyText(rent).c_str(), where)
-                           : rent ? util::fmt("Your tenants paid %s today (%s)", homes::moneyText(rent).c_str(), where)
-                           : n == 1 ? util::fmt("Your business made %s today (%s)", homes::moneyText(biz).c_str(), where)
-                           : util::fmt("Your %d businesses made %s today (%s)", n, homes::moneyText(biz).c_str(), where);
+    const std::string whereZh = std::string(where) == "bank" ? "银行账户" : where;
+    const std::string what = n && rent ? util::fmt("今天你的产业赚了 %s，租客交了 %s（%s）", homes::moneyText(biz).c_str(), homes::moneyText(rent).c_str(), whereZh.c_str())
+                           : rent ? util::fmt("今天租客交了 %s（%s）", homes::moneyText(rent).c_str(), whereZh.c_str())
+                           : n == 1 ? util::fmt("今天你的产业赚了 %s（%s）", homes::moneyText(biz).c_str(), whereZh.c_str())
+                           : util::fmt("今天你的 %d 处产业共赚了 %s（%s）", n, homes::moneyText(biz).c_str(), whereZh.c_str());
     util::notify("%s", what.c_str());
     util::log("businesses: payday %lld from %d places, rent %lld from %d homes, uncollected now %lld", (long long)biz, n, (long long)rent, homes::rentedCount(), (long long)uncollected());
 }
@@ -271,11 +272,11 @@ void updateBlips() {
 void buy(int i) {
     jobs::post("Buying a business", [i] {
         Place& p = g_all[size_t(i)];
-        if (owned(p)) return util::notify("You already own it");
+        if (owned(p)) return util::notify("你已经拥有它了");
         std::string how;
-        if (!homes::charge(p.price, &how)) return util::notify("Can't buy %s: %s", p.name.c_str(), how.c_str());
+        if (!homes::charge(p.price, &how)) return util::notify("无法购买 %s：%s", i18n::name("location", p.id, p.name).c_str(), how.c_str());
         g_ini.seti("own." + p.id, 1), g_ini.set("paid." + p.id, std::to_string(p.price)), saveIni();
-        util::notify("You own %s (%s, %s). It pays %s a day.", p.name.c_str(), homes::moneyText(p.price).c_str(), how.c_str(), homes::moneyText(incomeOf(p)).c_str());
+        util::notify("你买下了 %s（%s，%s）。它每天进账 %s。", i18n::name("location", p.id, p.name).c_str(), homes::moneyText(p.price).c_str(), how.c_str(), homes::moneyText(incomeOf(p)).c_str());
         updateBlips();
         ui::refresh();
     });
@@ -289,7 +290,7 @@ void sell(int i) {
         saveIni();
         if (bank::linked()) homes::refundBank(back);  // a sale isn't income: BuckMe, what it can't take into the bank account
         else deposit(back);
-        util::notify("Sold %s: %s back to BuckMe", p.name.c_str(), homes::moneyText(back).c_str());
+        util::notify("已出售 %s：%s 退回 BuckMe", i18n::name("location", p.id, p.name).c_str(), homes::moneyText(back).c_str());
         updateBlips();
         ui::refresh();
     });
@@ -326,10 +327,10 @@ void endRun(const char* why) {
 }
 std::string startRun(int i) {
     Place& p = g_all[size_t(i)];
-    if (!owned(p)) return "You don't own it";
+    if (!owned(p)) return "这不是你的产业";
     if (g_run.place >= 0) return g_run.place == i ? "This run is under way" : "Finish the run for " + g_all[size_t(g_run.place)].name + " first";
-    if (boostOf(p) > 0) return util::fmt("Still stocked for %d more day%s", boostOf(p), boostOf(p) == 1 ? "" : "s");
-    if (PLAYER::GET_PLAYER_WANTED_LEVEL(game::me()) > 0) return "Lose the police first";
+    if (boostOf(p) > 0) return util::fmt("库存还能撑 %d 天", boostOf(p));
+    if (PLAYER::GET_PLAYER_WANTED_LEVEL(game::me()) > 0) return "先摆脱警察";
     // the supplier: a place 0.4 to 2 km from the business (wider if none), a different one each in-game day
     std::vector<std::pair<float, int>> cand;
     for (float lo : {400.f, 200.f})
@@ -339,7 +340,7 @@ std::string startRun(int i) {
                 const float d = std::hypot(q.at.x - p.at.x, q.at.y - p.at.y);
                 if (k != i && !owned(q) && q.id != "L306" && d >= lo && d <= (lo > 300.f ? 2000.f : 4000.f)) cand.push_back({std::fabs(d - 900.f), k});
             }
-    if (cand.empty()) return "No supplier near enough";
+    if (cand.empty()) return "附近没有合适的供货商";
     std::sort(cand.begin(), cand.end());
     const int pick = cand[size_t((CLOCK::GET_CLOCK_DAY_OF_MONTH() + i) % int(std::min<size_t>(5, cand.size())))].second;
     const Place& q = g_all[size_t(pick)];
@@ -348,18 +349,18 @@ std::string startRun(int i) {
     const float baseZ = knownZ(p) != 0.f ? knownZ(p) : game::coords(game::me()).z;
     g_run.sup.z = baseZ;
     runBlipAt(g_run.sup, false);
-    util::notify("Restock run: pick up supplies at %s (%s), %.1f km away. Pink van on the map.", q.name.c_str(), q.district.c_str(),
+    util::notify("补货之旅：去 %s（%s）取货，%.1f 公里远。地图上有粉色货车标记。", i18n::name("location", q.id, q.name).c_str(), i18n::name("category", q.district, q.district).c_str(),
                  game::dist(game::coords(game::me()), q.at) / 1000.f);
     util::log("businesses: restock run for %s: supplies at %s %s (%.0f, %.0f), %.0f m from the business", p.name.c_str(), q.id.c_str(), q.name.c_str(), q.at.x, q.at.y,
               std::hypot(q.at.x - p.at.x, q.at.y - p.at.y));
-    return "Restock run: supplies at " + q.name;
+    return "补货之旅：货源在 " + i18n::name("location", q.id, q.name);
 }
 // UI fiber, twice a second while a run is on
 void runTick(double now) {
     if (g_run.place < 0) return;
     Place& p = g_all[size_t(g_run.place)];
     if (!owned(p)) return endRun("sold");
-    if (now - g_run.started > kRunSecs) { util::notify("The restock run for %s ran out of time", p.name.c_str()); return endRun("time"); }
+    if (now - g_run.started > kRunSecs) { util::notify("%s 的补货之旅超时了", i18n::name("location", p.id, p.name).c_str()); return endRun("time"); }
     if (g_run.blip && !engine::blips::exists(g_run.blip)) g_run.blip = 0, runBlipAt(g_run.stage == 1 ? g_run.sup : p.at, g_run.grounded);
     const Vector3 me = game::coords(game::me());
     const Vector3 to = g_run.stage == 1 ? g_run.sup : game::vec(p.at.x, p.at.y, knownZ(p));
@@ -374,13 +375,13 @@ void runTick(double now) {
         const float z = knownZ(p);
         runBlipAt(game::vec(p.at.x, p.at.y, z != 0.f ? z : me.z), z != 0.f);
         g_run.grounded = z != 0.f;
-        util::notify("Supplies loaded: take them back to %s (%.1f km)", p.name.c_str(), std::hypot(me.x - p.at.x, me.y - p.at.y) / 1000.f);
+        util::notify("货物已装车：把它们送回 %s（%.1f 公里）", i18n::name("location", p.id, p.name).c_str(), std::hypot(me.x - p.at.x, me.y - p.at.y) / 1000.f);
         util::log("businesses: restock run: supplies picked up at %s", g_run.supName.c_str());
         ui::refresh();
         return;
     }
     g_ini.seti("boost." + p.id, kBoostDays), addRep(p, 3), saveIni();
-    util::notify("%s is restocked: it makes %s a day for the next %d days", p.name.c_str(), homes::moneyText(incomeOf(p)).c_str(), kBoostDays);
+    util::notify("%s 已补货：接下来 %d 天每天进账 %s", i18n::name("location", p.id, p.name).c_str(), kBoostDays, homes::moneyText(incomeOf(p)).c_str());
     endRun("done");
 }
 void upgrade(int i) {
@@ -389,12 +390,12 @@ void upgrade(int i) {
         if (!owned(p) || levelOf(p) >= kMaxLevel) return;
         const int64_t cost = upgradeCost(p);
         std::string how;
-        if (!homes::charge(cost, &how)) return util::notify("Can't upgrade %s: %s", p.name.c_str(), how.c_str());
+        if (!homes::charge(cost, &how)) return util::notify("无法升级 %s：%s", i18n::name("location", p.id, p.name).c_str(), how.c_str());
         g_ini.seti("lvl." + p.id, levelOf(p) + 1);
         addRep(p, 2);
         g_ini.set("paid." + p.id, std::to_string(_atoi64(g_ini.get("paid." + p.id, std::to_string(p.price)).c_str()) + cost));
         saveIni();
-        util::notify("%s upgraded to level %d (%s, %s): it makes %s a day now", p.name.c_str(), levelOf(p), homes::moneyText(cost).c_str(), how.c_str(),
+        util::notify("%s 升到了 %d 级（%s，%s）：现在每天进账 %s", i18n::name("location", p.id, p.name).c_str(), levelOf(p), homes::moneyText(cost).c_str(), how.c_str(),
                      homes::moneyText(incomeOf(p)).c_str());
         ui::refresh();
     });
@@ -415,8 +416,8 @@ constexpr double kDropAfter = 5 * 60;  // past its time
 std::mt19937 g_rng{GetTickCount()};
 std::string goodsOf(const Place& p) {
     const std::string& c = p.category;
-    return c == "Food & Drink" ? "food order" : c == "Shops" ? "shopping" : c == "Gas Stations" ? "can of fuel" : c == "Hotels & Motels" ? "guest's luggage"
-         : c == "Entertainment & Leisure" ? "party supplies" : "parcel";
+    return c == "Food & Drink" ? "餐食订单" : c == "Shops" ? "商品" : c == "Gas Stations" ? "一罐燃油" : c == "Hotels & Motels" ? "客人的行李"
+         : c == "Entertainment & Leisure" ? "派对用品" : "包裹";
 }
 int64_t orderPay(const Place& p) {
     const int64_t base = std::min<int64_t>(1200, std::max<int64_t>(200, p.income / 12));
@@ -435,8 +436,8 @@ void endShift(const char* why) {
     const Place& p = g_all[size_t(g_shift.place)];
     const int done = g_shift.order - (g_shift.stage == 1 ? 1 : 0) - g_shift.dropped;
     if (why && done + g_shift.dropped > 0)
-        util::notify("Shift over at %s: %d deliver%s, %s earned. Rating %s.", p.name.c_str(), done, done == 1 ? "y" : "ies", homes::moneyText(g_shift.earned).c_str(), starsText(repOf(p)).c_str());
-    else if (why) util::notify("Shift over at %s", p.name.c_str());
+        util::notify("在 %s 的班次结束：完成 %d 单，赚了 %s。评分 %s。", i18n::name("location", p.id, p.name).c_str(), done, homes::moneyText(g_shift.earned).c_str(), starsText(repOf(p)).c_str());
+    else if (why) util::notify("在 %s 的班次结束", i18n::name("location", p.id, p.name).c_str());
     util::log("businesses: shift at %s ended (%s): %d delivered, %d early, %d late, %d dropped, %lld earned, rating %d", p.name.c_str(), why ? why : "-", done, g_shift.early,
               g_shift.late, g_shift.dropped, (long long)g_shift.earned, repOf(p));
     g_shift = Shift{};
@@ -466,8 +467,8 @@ bool nextOrder() {
     g_shift.due = util::now() + g_shift.allowed;
     shiftBlip(g_shift.to);
     const int secs = int(g_shift.allowed);
-    util::notify("Order %d of %d: take the %s to a house in %s, %.1f km. Be there within %d:%02d for a tip.", g_shift.order, kOrders, goodsOf(p).c_str(),
-                 g_shift.area.c_str(), d / 1000.f, secs / 60, secs % 60);
+    util::notify("第 %d/%d 单：把%s送到 %s 的一处住宅，%.1f 公里远。%d:%02d 内送到有小费。", g_shift.order, kOrders, goodsOf(p).c_str(),
+                 i18n::name("category", g_shift.area, g_shift.area).c_str(), d / 1000.f, secs / 60, secs % 60);
     util::log("businesses: shift at %s: order %d to (%.1f, %.1f, %.1f) in %s, %.0f m, %.0f s", p.name.c_str(), g_shift.order, g_shift.to.x, g_shift.to.y, g_shift.to.z,
               g_shift.area.c_str(), d, g_shift.allowed);
     ui::refresh();
@@ -475,15 +476,15 @@ bool nextOrder() {
 }
 std::string startShift(int i) {
     Place& p = g_all[size_t(i)];
-    if (!owned(p)) return "You don't own it";
-    if (g_shift.place >= 0) return g_shift.place == i ? "Your shift here is on" : "You're on a shift at " + g_all[size_t(g_shift.place)].name;
-    if (g_run.place >= 0) return "Finish the restock run first";
-    if (PLAYER::GET_PLAYER_WANTED_LEVEL(game::me()) > 0) return "Lose the police first";
+    if (!owned(p)) return "这不是你的产业";
+    if (g_shift.place >= 0) return g_shift.place == i ? "你正在这里上班" : "你正在 " + i18n::name("location", g_all[size_t(g_shift.place)].id, g_all[size_t(g_shift.place)].name) + " 上着班";
+    if (g_run.place >= 0) return "先完成补货之旅";
+    if (PLAYER::GET_PLAYER_WANTED_LEVEL(game::me()) > 0) return "先摆脱警察";
     g_shift = Shift{};
     g_shift.place = i;
-    if (!nextOrder()) { g_shift = Shift{}; return "No customers near enough"; }
+    if (!nextOrder()) { g_shift = Shift{}; return "附近没有足够的顾客"; }
     util::log("businesses: shift started at %s", p.name.c_str());
-    return "Shift started";
+    return "班次已开始";
 }
 // The order handed over at the customer's door
 void handOver() {
@@ -495,26 +496,26 @@ void handOver() {
     if (left >= 30.0) {
         const int64_t tip = (pay * 30 / 100 + 5) / 10 * 10;
         pay += tip, ++g_shift.early, addRep(p, 2);
-        how = util::fmt("%s, with a %s tip for being early", homes::moneyText(pay).c_str(), homes::moneyText(tip).c_str());
+        how = util::fmt("%s，因提前送达另加 %s 小费", homes::moneyText(pay).c_str(), homes::moneyText(tip).c_str());
     } else if (left >= 0.0) {
         addRep(p, 1);
-        how = homes::moneyText(pay) + ", on time";
+        how = homes::moneyText(pay) + "，准时送达";
     } else {
         pay /= 2, ++g_shift.late, addRep(p, -1);
-        how = homes::moneyText(pay) + ", half: it was late";
+        how = homes::moneyText(pay) + "，只付一半：送晚了";
     }
     g_shift.earned += pay;
     saveIni();
     jobs::post("Delivery pay", [pay] { deposit(pay); });
     util::log("businesses: shift: order %d handed over, %.0f s to spare, paid %lld, rating %d", g_shift.order, left, (long long)pay, repOf(p));
     if (g_shift.order >= kOrders) {
-        util::notify("Delivered: %s.", how.c_str());
+        util::notify("已送达：%s。", how.c_str());
         return endShift("done");
     }
     g_shift.stage = 2;
     const float z = knownZ(p);
     shiftBlip(game::vec(p.at.x, p.at.y, z != 0.f ? z : game::coords(game::me()).z));
-    util::notify("Delivered: %s. Back to %s for the next order.", how.c_str(), p.name.c_str());
+    util::notify("已送达：%s。回 %s 接下一单。", how.c_str(), i18n::name("location", p.id, p.name).c_str());
     ui::refresh();
 }
 // UI fiber, twice a second while a shift is on
@@ -527,10 +528,10 @@ void shiftTick(double now) {
     if (g_shift.stage == 1 && now > g_shift.due + kDropAfter) {  // the customer gave up
         ++g_shift.dropped, addRep(p, -3), saveIni();
         util::log("businesses: shift: order %d dropped", g_shift.order);
-        if (g_shift.order >= kOrders) { util::notify("The customer gave up on the order."); return endShift("done"); }
+        if (g_shift.order >= kOrders) { util::notify("顾客等不及，放弃了这一单。"); return endShift("done"); }
         g_shift.stage = 2;
         shiftBlip(game::vec(p.at.x, p.at.y, knownZ(p) != 0.f ? knownZ(p) : me.z));
-        util::notify("The customer gave up on the order. Back to %s for the next one.", p.name.c_str());
+        util::notify("顾客等不及，放弃了这一单。回 %s 接下一单。", i18n::name("location", p.id, p.name).c_str());
         return;
     }
     if (g_shift.stage == 2 && std::hypot(me.x - p.at.x, me.y - p.at.y) < 25.f) {  // back at the business: the next order is ready
@@ -543,10 +544,10 @@ void stepOutFront(const Vector3 place);
 // Never lands on the roof: landing on Taco Bomb's roof crashed the game 5 times in a row (2026-12-15, a plain lab tp
 // too, about 2 s after landing), so land 25 m off it, then step to the lowest ground around it.
 void goTo(int i) {
-    if (PLAYER::GET_PLAYER_WANTED_LEVEL(game::me()) > 0) return util::notify("Lose the police first");
-    if (teleport::busy()) return util::notify("Still teleporting");
+    if (PLAYER::GET_PLAYER_WANTED_LEVEL(game::me()) > 0) return util::notify("先摆脱警察");
+    if (teleport::busy()) return util::notify("还在传送中");
     const Vector3 place = g_all[size_t(i)].at;
-    const std::string name = g_all[size_t(i)].name;
+    const std::string name = i18n::name("location", g_all[size_t(i)].id, g_all[size_t(i)].name);
     jobs::post("Going to a business", [place, name] {
         teleport::Request r;
         r.to = game::vec(place.x, place.y + 25.f, 0.f);  // beside it, not on it; then the street (stepOutFront)
@@ -554,9 +555,9 @@ void goTo(int i) {
         r.quiet = true;
         r.label = name;
         const teleport::Result res = teleport::land(r);
-        if (!res.ok) return util::notify("Couldn't get to %s", name.c_str());
+        if (!res.ok) return util::notify("无法到达 %s", name.c_str());
         stepOutFront(place);
-        util::notify("Teleported to %s", name.c_str());
+        util::notify("已传送到 %s", name.c_str());
     });
 }
 
@@ -603,7 +604,7 @@ void placePage(ui::Menu& m) {
     m.info("What It Is", shownCat(p.category), [i] { return shownCat(g_all[size_t(i)].category); }).photo(photoOf(p));
     m.info("Where", p.region, [i] {
         const float d = game::dist(game::coords(game::me()), g_all[size_t(i)].at);
-        return util::fmt("%s, %.1f km", g_all[size_t(i)].district.c_str(), d / 1000.f);
+        return util::fmt("%s，%.1f 公里", i18n::name("category", g_all[size_t(i)].district, g_all[size_t(i)].district).c_str(), d / 1000.f);
     });
     m.info("Pays", "Every in-game day at midnight, into BuckMe.", [i] { return homes::moneyText(g_all[size_t(i)].income) + " a day"; });
     m.action("Go There", "Free fast travel to it. Places come from a community map and are approximate.", [i] { goTo(i); });
@@ -635,7 +636,7 @@ int buildMenu() {
                     const int64_t u = uncollected();
                     g_ini.set("uncollected", "0"), saveIni();
                     deposit(u);
-                    util::notify(uncollected() > 0 ? "BuckMe is full: %s still waiting" : "Collected", homes::moneyText(uncollected()).c_str());
+                    util::notify(uncollected() > 0 ? "BuckMe 已满：还有 %s 等待领取" : "已领取", homes::moneyText(uncollected()).c_str());
                     ui::refresh();
                 });
             }).val([] { return homes::moneyText(uncollected()); });
@@ -727,21 +728,21 @@ std::string placeName(int i) { return i >= 0 && i < int(g_all.size()) ? g_all[si
 // Delivery shifts (v1.17): what holding the button at a door of place i does ("" for nothing), and doing it.
 std::string shiftHold(int i) {
     if (i < 0 || i >= int(g_all.size()) || !owned(g_all[size_t(i)])) return "";
-    if (g_shift.place == i) return "End the shift";
-    return g_shift.place < 0 && g_run.place < 0 ? "Work a delivery shift" : "";
+    if (g_shift.place == i) return "结束班次";
+    return g_shift.place < 0 && g_run.place < 0 ? "开始送货班次" : "";
 }
 void shiftToggle(int i) {
     if (g_shift.place == i) return endShift("ended");
     const std::string r = startShift(i);
-    if (r != "Shift started") util::notify("%s", r.c_str());
+    if (r != "班次已开始") util::notify("%s", r.c_str());
 }
 // The customer's door while you carry an order: E hands it over. On foot within 5 m of the driveway.
 bool deliverySpot(const Vector3& me, Vector3* at, std::string* label, std::string* tap) {
     if (g_shift.place < 0 || g_shift.stage != 1) return false;
     if (std::hypot(me.x - g_shift.to.x, me.y - g_shift.to.y) > 5.f || std::fabs(me.z - g_shift.to.z) > 4.f) return false;
     *at = me;  // where you stand: the prompt shows wherever you look (the marker is often under your car)
-    *label = util::fmt("Customer: order %d of %d", g_shift.order, kOrders);
-    *tap = "Hand over the " + goodsOf(g_all[size_t(g_shift.place)]);
+    *label = util::fmt("顾客：第 %d/%d 单", g_shift.order, kOrders);
+    *tap = "交付" + goodsOf(g_all[size_t(g_shift.place)]);
     return true;
 }
 void deliver() { handOver(); }
@@ -818,13 +819,13 @@ std::string phoneJson() {
     for (size_t i = 0; i < g_all.size(); ++i) {
         const Place& p = g_all[i];
         s += util::fmt("%s{\"id\":%s,\"name\":%s,\"cat\":%s,\"area\":%s,\"price\":%lld,\"income\":%lld,\"owned\":%s", i ? "," : "",
-                       phone::js(p.id).c_str(), phone::js(p.name).c_str(), phone::js(shownCat(p.category)).c_str(), phone::js(p.district).c_str(),
+                       phone::js(p.id).c_str(), phone::js(i18n::name("location", p.id, p.name)).c_str(), phone::js(i18n::tr(shownCat(p.category))).c_str(), phone::js(i18n::name("category", p.district, p.district)).c_str(),
                        (long long)p.price, (long long)(owned(p) ? incomeOf(p) : p.income), owned(p) ? "true" : "false");
         if (owned(p))  // level, the next upgrade's cost (0: top level), restocked days left, the run under way for it
             s += util::fmt(",\"lvl\":%d,\"up\":%lld,\"boost\":%d,\"rep\":%d,\"prices\":%d,\"mgr\":%s,\"shift\":%s,\"run\":%s", levelOf(p), (long long)upgradeCost(p), boostOf(p), repOf(p), priceOf(p), hasManager(p) ? "true" : "false",
-                           phone::js(g_shift.place == int(i) ? (g_shift.stage == 1 ? util::fmt("Order %d of %d: take it to the house in %s", g_shift.order, kOrders, g_shift.area.c_str())
-                                                                                     : util::fmt("Order %d of %d done: back here for the next", g_shift.order, kOrders)) : std::string()).c_str(),
-                           phone::js(g_run.place == int(i) ? (g_run.stage == 1 ? "Pick up the supplies at " + g_run.supName : "Bring the supplies back here") : std::string()).c_str());
+                           phone::js(g_shift.place == int(i) ? (g_shift.stage == 1 ? util::fmt("第 %d/%d 单：送到 %s 的住宅", g_shift.order, kOrders, i18n::name("category", g_shift.area, g_shift.area).c_str())
+                                                                                     : util::fmt("第 %d/%d 单已送达：回店里接下一单", g_shift.order, kOrders)) : std::string()).c_str(),
+                           phone::js(g_run.place == int(i) ? (g_run.stage == 1 ? "去取货：" + g_run.supName : "把货物送回这里") : std::string()).c_str());
         s += "}";
     }
     return s + "]";
@@ -834,46 +835,46 @@ std::string phoneAct(const std::string& act, const std::string& id) {
     int i = -1;
     for (size_t k = 0; k < g_all.size(); ++k)
         if (g_all[k].id == id) i = int(k);
-    if (i < 0) return "No such place";
+    if (i < 0) return "没有这处产业";
     if (act == "buy") {
         const std::string no = owned(g_all[size_t(i)]) ? std::string() : homes::cantAfford(g_all[size_t(i)].price);
         if (!no.empty()) return no;
         buy(i);
-        return "Buying " + g_all[size_t(i)].name;
+        return "正在购买 " + i18n::name("location", g_all[size_t(i)].id, g_all[size_t(i)].name);
     }
-    if (act == "sell") { if (g_run.place == i) endRun("sold"); if (g_shift.place == i) endShift("sold"); sell(i); return "Selling " + g_all[size_t(i)].name; }
-    if (act == "go") { goTo(i); return "Going to " + g_all[size_t(i)].name; }
+    if (act == "sell") { if (g_run.place == i) endRun("sold"); if (g_shift.place == i) endShift("sold"); sell(i); return "正在出售 " + i18n::name("location", g_all[size_t(i)].id, g_all[size_t(i)].name); }
+    if (act == "go") { goTo(i); return "正在前往 " + i18n::name("location", g_all[size_t(i)].id, g_all[size_t(i)].name); }
     if (act == "upgrade") {
         const Place& p = g_all[size_t(i)];
-        if (!owned(p)) return "You don't own it";
-        if (levelOf(p) >= kMaxLevel) return "It's at the top level";
+        if (!owned(p)) return "这不是你的产业";
+        if (levelOf(p) >= kMaxLevel) return "已经是最高等级了";
         const std::string no = homes::cantAfford(upgradeCost(p));
         if (!no.empty()) return no;
         upgrade(i);
-        return "Upgrading " + p.name;
+        return "正在升级 " + i18n::name("location", p.id, p.name);
     }
     if (act == "price0" || act == "price1" || act == "price2") {
         const Place& p = g_all[size_t(i)];
-        if (!owned(p)) return "You don't own it";
+        if (!owned(p)) return "这不是你的产业";
         g_ini.seti("price." + p.id, act[5] - '0'), saveIni();
         util::log("businesses: %s prices set to %s", p.name.c_str(), priceName(priceOf(p)));
         ui::refresh();
-        return util::fmt("%s prices: %s. It makes %s a day now.", p.name.c_str(), priceName(priceOf(p)), homes::moneyText(incomeOf(p)).c_str());
+        return util::fmt("已将 %s 的价格设为%s。现在每天进账 %s。", i18n::name("location", p.id, p.name).c_str(), priceName(priceOf(p)), homes::moneyText(incomeOf(p)).c_str());
     }
     if (act == "hire" || act == "fire") {
         Place& p = g_all[size_t(i)];
-        if (!owned(p)) return "You don't own it";
+        if (!owned(p)) return "这不是你的产业";
         g_ini.set("mgr." + p.id, act == "hire" ? "1" : "");
         if (act == "hire" && boostOf(p) == 0) g_ini.seti("boost." + p.id, kBoostDays);  // their first job: stocking up
         saveIni();
         util::log("businesses: %s: manager %s", p.name.c_str(), act == "hire" ? "hired" : "let go");
         ui::refresh();
-        return act == "hire" ? util::fmt("A manager runs %s now: it makes %s a day, kept stocked.", p.name.c_str(), homes::moneyText(incomeOf(p)).c_str())
-                             : util::fmt("You let %s's manager go.", p.name.c_str());
+        return act == "hire" ? util::fmt("现在由经理打理 %s：每天进账 %s，自动补货。", i18n::name("location", p.id, p.name).c_str(), homes::moneyText(incomeOf(p)).c_str())
+                             : util::fmt("你辞退了 %s 的经理。", i18n::name("location", p.id, p.name).c_str());
     }
-    if (act == "restock") return g_shift.place >= 0 ? "Finish your delivery shift first" : startRun(i);
-    if (act == "cancelrun") { if (g_run.place != i) return "No run under way for it"; endRun("cancelled"); return "Restock run cancelled"; }
-    return "Unknown request";
+    if (act == "restock") return g_shift.place >= 0 ? "先完成送货班次" : startRun(i);
+    if (act == "cancelrun") { if (g_run.place != i) return "它没有进行中的补货之旅"; endRun("cancelled"); return "补货之旅已取消"; }
+    return "未知请求";
 }
 
 }  // namespace biz
