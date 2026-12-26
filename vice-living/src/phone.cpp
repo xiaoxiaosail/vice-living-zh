@@ -10,6 +10,7 @@
 // furniture is made in front of a scripted camera, every home is seen from a drone's height, every business from the
 // street out front. Pictures go to Kerosene\phone\<cars|furniture|homes|biz>\ as JPEGs (the middle of the game window).
 
+#include <deque>
 #include <fstream>
 #include <iterator>
 #include "kerosene.h"
@@ -29,12 +30,16 @@ using std::min;
 
 namespace clothes { std::string phoneJson(); std::string phoneAct(const std::string& act, const std::string& id);  // clothes.cpp
 int count(); bool itemAt(int i, uint32_t* id, char* who, std::string* cat); }
+namespace economy { std::string phoneJson(); std::string phoneAct(const std::string& act, const std::string& id); }  // economy.cpp
 namespace pets { std::string phoneJson(); std::string phoneAct(const std::string& act, const std::string& id);  // pets.cpp
-int kindCount(); bool kindAt(int i, std::string* model, uint64_t* key, std::string* cat); }
+int kindCount(); bool kindAt(int i, std::string* model, uint64_t* key, std::string* cat); int coatsOf(int i); bool coatOn(const Ped& e, int coat); }
 namespace garages { std::string phoneJson(); std::string phoneAct(const std::string& act, const std::string& id);  // garages.cpp
 int count(); std::string idOf(int i); Vector3 nearOf(int i, int k); bool photoView(int i, bool find, Vector3* stand, Vector3* cam, Vector3* look); }
 
-namespace homes { void dropRearrangeWait(); }
+namespace needs { std::string phoneJson(); }
+namespace homes { void dropRearrangeWait(); bool fixersOn(); }
+namespace fitting { void drop(); }
+namespace biz { int64_t held(); }  // businesses.cpp: your savings
 namespace bank { int64_t balance(); }  // bank.cpp: Leonida Account's balance, -1 without it
 namespace phone {
 namespace {
@@ -78,6 +83,7 @@ struct RealPixels {
     RealPixels() { if (set) old = set(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); }
     ~RealPixels() { if (set && old) set(old); }
 };
+int g_shotW = 480;  // the pictures' width; the sky studio takes them twice as big, to be cut out and made smaller
 bool grab(const std::wstring& path, std::string* why) {
     RealPixels real;
     g_wnd = nullptr;
@@ -90,7 +96,7 @@ bool grab(const std::wstring& path, std::string* why) {
     ClientToScreen(g_wnd, &tl);
     const int sw = rc.right, sh = rc.bottom;
     const int cw = sw * kCropW / 100, ch = cw * 9 / 16, cx = sw * kCropX / 100, cy = (sh - ch) / 2;
-    const int dw = 480, dh = 270;
+    const int dw = g_shotW, dh = g_shotW * 9 / 16;
     HDC screen = GetDC(nullptr);
     HDC mem = CreateCompatibleDC(screen);
     HBITMAP bmp = CreateCompatibleBitmap(screen, dw, dh);
@@ -332,7 +338,7 @@ void frame(const Entity& e, const Dims& d, Vector3 toCam) {
 void shootThings(bool cars, int most, const std::string& check = "") {
     Vector3 stand;
     float hd;
-    if (!studio(&stand, &hd)) { util::notify("请站到要拍摄的物品前，然后输入：phone studio"); return; }
+    if (!studio(&stand, &hd)) { util::notify("Stand where things should be photographed and run: phone studio"); return; }
     struct Job { uint64_t key; std::string model, path; };
     std::vector<Job> jobs;
     if (cars) {
@@ -416,11 +422,104 @@ void shootThings(bool cars, int most, const std::string& check = "") {
     end();
 }
 
+// The sky studio (v1.21): a catalogue wants one plain colour behind a piece, and the beach had golf carts and umbrellas in
+// every picture. Pieces hang high over the sea, so there is nothing but haze behind them; tools\furniture_photos.py cuts
+// them out. phone\sky.txt: a model a line. phone sky X Y Z [heading] [wait] [how many]; pictures go to phone\sky\<model>.jpg.
+// Seen from the front and a bit to the side; hanging things straight on, rugs from above. Each fills the picture the same,
+// whatever its size. The next few are made while one is shot, so their textures are in by the time it's their turn.
+void shootSky(Vector3 at, float hd, float waitS, int most) {
+    std::vector<std::string> models;
+    for (const std::string& l : util::readLines(file("phone\\sky.txt"))) { const std::string m = util::trim(l); if (!m.empty() && m[0] != '#') models.push_back(m); }
+    if (models.empty()) { util::log("phone studio: no phone\\sky.txt"); return; }
+    CreateDirectoryW(file("phone\\sky").c_str(), nullptr);
+    begin("sky", int(models.size()));
+    g_quiet = true, g_shotW = 960;
+    const Ped me = game::me();
+    ENTITY::SET_ENTITY_INVINCIBLE(me, TRUE);
+    ENTITY::FREEZE_ENTITY_POSITION(me, TRUE);
+    const float dx = -std::sin(hd), dy = std::cos(hd);  // from the piece toward the camera
+    ENTITY::SET_ENTITY_COORDS_NO_OFFSET(me, game::vec(at.x + dx * 14.f, at.y + dy * 14.f, at.z + 6.f), FALSE, FALSE, FALSE, 0.f);
+    wait(2.5);
+    struct Ready { std::string model, key; Object o{}; Dims d; bool ok = false; };
+    std::deque<Ready> line;
+    size_t next = 0;
+    int made = 0, slot = 0;
+    const float fov = 26.f;
+    auto make = [&] {
+        while (line.size() < 5 && next < models.size() && (most <= 0 || made < most)) {
+            Ready r;
+            r.model = models[next++], r.key = "sky." + r.model;
+            --g_left;
+            if (util::fileExists(file("phone\\sky\\" + r.model + ".jpg"))) { ++g_had; continue; }
+            if (failedBefore(r.key)) continue;
+            ++made;
+            now(r.key);
+            std::string why;
+            const uint64_t k = util::modelKey(r.model);
+            if (!game::loadModel(k, 6000)) { fail(r.key, "no such model"); continue; }
+            r.d = dims(k);
+            slot = (slot + 1) % 8;  // waiting behind the camera, as near to it as the one being shot
+            const Vector3 w = game::vec(at.x + dx * 24.f + dy * float(slot - 4) * 5.f, at.y + dy * 24.f - dx * float(slot - 4) * 5.f, at.z - 6.f);
+            r.ok = vspawn::object(k, w, &r.o, &why);
+            game::releaseModel(k);
+            if (!r.ok) { fail(r.key, why); continue; }
+            ENTITY::FREEZE_ENTITY_POSITION(r.o, TRUE);
+            line.push_back(r);
+            break;  // one at a time: the picture in hand comes first
+        }
+    };
+    for (int k = 0; k < 4; ++k) make();
+    while (!line.empty() && !stopNow()) {
+        make();
+        Ready r = line.front();
+        line.pop_front();
+        now(r.key);
+        const Dims& d = r.d;
+        const float w = d.ok ? d.mx.x - d.mn.x : 1.f, l = d.ok ? d.mx.y - d.mn.y : 1.f, h = d.ok ? d.mx.z - d.mn.z : 1.f;
+        const bool rug = h < 0.12f && std::min(w, l) > 0.25f && std::min(w, l) > h * 5.f;
+        const bool hangs = !rug && std::min(w, l) < 0.16f && std::min(w, l) < std::max(w, l) * 0.22f && std::min(w, l) < h * 0.4f;
+        // which way it's turned: its front (-y) to the camera, a bit to the side; a thing thin the other way a quarter more
+        float turn = hangs ? 0.16f : rug ? 0.5f : 0.6f;
+        if (hangs && w < l) turn += 1.5707963f;
+        const float heading = hd + 3.14159265f + turn, up = rug ? 0.95f : hangs ? 0.05f : 0.30f;  // the camera's height, as an angle
+        ENTITY::SET_ENTITY_COORDS_NO_OFFSET(r.o, at, FALSE, FALSE, FALSE, 0.f);
+        ENTITY::SET_ENTITY_HEADING(r.o, heading);
+        const float ch = std::cos(heading), sh = std::sin(heading);
+        auto world = [&](float x, float y, float z) { return game::vec(at.x + x * ch - y * sh, at.y + x * sh + y * ch, at.z + z); };
+        const Vector3 mid = d.ok ? world((d.mn.x + d.mx.x) * 0.5f, (d.mn.y + d.mx.y) * 0.5f, (d.mn.z + d.mx.z) * 0.5f) : at;
+        const Vector3 D = game::vec(dx * std::cos(up), dy * std::cos(up), std::sin(up)), R = game::vec(-dy, dx, 0.f);
+        const Vector3 U = game::vec(-dx * std::sin(up), -dy * std::sin(up), std::cos(up));
+        // near enough that the box around it just fits the picture
+        const float ty = std::tan(fov * 0.5f * 0.01745329f) * float(kCropW) / 100.f, tx = ty * 16.f / 9.f;  // (the window is 16:9 too)
+        float dist = 0.35f;
+        for (int k = 0; k < 8; ++k) {
+            const Vector3 c = d.ok ? world(k & 1 ? d.mx.x : d.mn.x, k & 2 ? d.mx.y : d.mn.y, k & 4 ? d.mx.z : d.mn.z) : at;
+            const Vector3 v = game::vec(c.x - mid.x, c.y - mid.y, c.z - mid.z);
+            const float x = std::fabs(v.x * R.x + v.y * R.y), y = std::fabs(v.x * U.x + v.y * U.y + v.z * U.z), z = v.x * D.x + v.y * D.y + v.z * D.z;
+            dist = std::max({dist, z + x / (tx * 0.86f), z + y / (ty * 0.86f)});
+        }
+        camAt(game::vec(mid.x + D.x * dist, mid.y + D.y * dist, mid.z + D.z * dist), mid, fov);
+        wait(waitS);
+        std::string why;
+        const bool got = grab(file("phone\\sky\\" + r.model + ".jpg"), &why);
+        game::deleteEntity(r.o);
+        if (got) {  // the same sky without it: what differs is the piece (tools\furniture_photos.py cuts it out)
+            wait(std::max(0.2f, waitS * 0.5f));
+            grab(file("phone\\sky\\" + r.model + ".sky.jpg"), &why);
+            ++g_done;
+        } else fail(r.key, why);
+        DeleteFileW(file("phone\\studio-now.txt").c_str());
+    }
+    for (Ready& r : line) game::deleteEntity(r.o);
+    g_shotW = 480;
+    end();
+}
+
 // Pets (2026-12-20): each animal of the Pets shop on the studio floor, held still and side-on, into phone\pets\<model>.jpg
 void shootPets(int most) {
     Vector3 stand;
     float hd;
-    if (!studio(&stand, &hd)) { util::notify("请站到要拍摄的物品前，然后输入：phone studio"); return; }
+    if (!studio(&stand, &hd)) { util::notify("Stand where things should be photographed and run: phone studio"); return; }
     const int n = pets::kindCount();
     begin("pets", n);
     g_quiet = true;
@@ -435,10 +534,17 @@ void shootPets(int most) {
     // side-on to the camera, the head a little toward it
     const float faceHeading = std::atan2(-toCam.x, toCam.y) + 1.25f;
     int made = 0;
+    // a kind with more than one coat: a picture of each too, <model>.<coat>.jpg (v1.21)
+    std::vector<std::pair<int, int>> want;
     for (int i = 0; i < n; ++i) {
+        want.push_back({i, -1});
+        for (int c = 0; pets::coatsOf(i) > 1 && c < pets::coatsOf(i); ++c) want.push_back({i, c});
+    }
+    for (const auto& [i, coat] : want) {
         std::string model, cat, why;
         uint64_t key = 0;
         if (!pets::kindAt(i, &model, &key, &cat)) continue;
+        if (coat >= 0) model += "." + std::to_string(coat);
         if (stopNow() || (most > 0 && made >= most)) break;
         --g_left;
         const std::string path = "phone\\pets\\" + model + ".jpg";
@@ -451,6 +557,7 @@ void shootPets(int most) {
         hidePeople();
         Ped e{};
         if (!vspawn::ped(key, spot, faceHeading, &e, &why)) { fail(k, why); continue; }
+        if (coat >= 0 && !pets::coatOn(e, coat)) { game::deleteEntity(e); fail(k, "the coat didn't go on"); continue; }
         PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS(e, TRUE);
         TASK::TASK_STAND_STILL(e, -1);
         wait(0.8);
@@ -514,7 +621,7 @@ void frameOn(const Ped& p, int part, const Vector3& toCam, float ground, float t
 void shootClothes(int most, const std::string& only) {
     Vector3 stand;
     float hd;
-    if (!studio(&stand, &hd)) { util::notify("请站到要拍摄的物品前，然后输入：phone studio"); return; }
+    if (!studio(&stand, &hd)) { util::notify("Stand where things should be photographed and run: phone studio"); return; }
     // one item's id, or several with commas between: those shot again whether or not they have a photo
     std::vector<uint32_t> onlyIds;
     if (only != "M" && only != "F" && only != "SAMPLE")
@@ -824,8 +931,8 @@ long long g_lastSeq = 0;
 void writeCatalog() {
     int64_t b[4] = {};
     const bool money = wallet::balances(b) == wallet::Result::Ok;
-    const std::string s = "{" + homes::phoneJson() + "," + garage::phoneJson() + "," + biz::phoneJson() + "," + clothes::phoneJson() + "," + garages::phoneJson() + "," + pets::phoneJson() +
-                          util::fmt(",\"cash\":%lld,\"bank\":%lld,\"leonida\":%lld}", money ? (long long)b[0] : -1LL, money ? (long long)b[1] : -1LL,
+    const std::string s = "{" + homes::phoneJson() + "," + garage::phoneJson() + "," + biz::phoneJson() + "," + clothes::phoneJson() + "," + garages::phoneJson() + "," + pets::phoneJson() + "," + economy::phoneJson() + "," + needs::phoneJson() +
+                          util::fmt(",\"fixers\":%s,\"savings\":%lld,\"cash\":%lld,\"bank\":%lld,\"leonida\":%lld}", homes::fixersOn() ? "true" : "false", (long long)biz::held(), money ? (long long)b[0] : -1LL, money ? (long long)b[1] : -1LL,
                                     (long long)bank::balance());  // Leonida Account's balance, -1 without it (bank.cpp)
     static bool s_shopFile = false;  // the Mod Shop's list (v1.16) is there from the start: written when it opens
     if (!s_shopFile) {
@@ -859,7 +966,7 @@ std::string dispatch(const std::string& what, const std::string& act, const std:
     return what == "homes" ? homes::phoneAct(act, id) : what == "garage" ? garage::phoneAct(act, id)
          : what == "biz" ? biz::phoneAct(act, id) : what == "clothes" ? clothes::phoneAct(act, id)
          : what == "garages" ? garages::phoneAct(act, id) : what == "pets" ? pets::phoneAct(act, id)
-         : what == "shop" ? modshop::phoneAct(act, id) : std::string("未知请求");
+         : what == "eco" ? economy::phoneAct(act, id) : what == "shop" ? modshop::phoneAct(act, id) : std::string("Unknown request");
 }
 bool phoneOut() { return PED::IS_PED_RUNNING_MOBILE_PHONE_TASK(game::me(), FALSE) != FALSE; }
 void tripTick(double now) {
@@ -877,6 +984,20 @@ void tripTick(double now) {
     util::log("phone app: %s %s %s (phone away): %s", t.what.c_str(), t.act.c_str(), t.id.c_str(), dispatch(t.what, t.act, t.id).c_str());
 }
 
+// How it went (v1.21): a purchase's own answer is only "Buying Primo", and what came of it was said in the game's corner. The
+// page shows that too: the first message after the answer goes into results.json as "more", once the catalogue has it.
+struct Follow { long long seq = 0; double at = 0; std::string answer, more; } g_follow;
+void noted(const char* text) {
+    if (g_follow.seq && g_follow.more.empty() && util::now() - g_follow.at < 25.0) g_follow.more = text;
+}
+void followTick() {
+    if (g_follow.more.empty()) return;
+    writeCatalog();
+    g_nextCatalog = util::now() + 15.0;
+    util::writeFile(file("phone\\results.json"), "{\"seq\":" + std::to_string(g_follow.seq) + ",\"text\":" + js(g_follow.answer) + ",\"more\":" + js(g_follow.more) + "}");
+    g_follow = Follow{};
+}
+
 // One request line "<seq>|<what>|<act>|<id>": carried out once (by its seq), answered in results.json. True if it was new.
 bool handleRequest(const std::string& raw, double now) {
     const std::string line = util::trim(raw);
@@ -892,16 +1013,23 @@ bool handleRequest(const std::string& raw, double now) {
     const std::string what = f[1], act = f[2], id = f[3];
     std::string r;
     // One thing waits for the phone to go away (2026-12-19): a trip and a Rearrange House start both did, and both ran
-    if (what == "homes" && act == "rearrange") g_trip = Trip{};
-    else homes::dropRearrangeWait();
+    // (v1.21: the fitting room and See It in the Room wait the same way)
+    const bool rearranges = what == "homes" && (act == "rearrange" || act == "seefurn"), tries = what == "clothes" && act == "try";
+    if (rearranges || tries) g_trip = Trip{};
+    if (!rearranges) homes::dropRearrangeWait();
+    if (!tries) fitting::drop();
     if (travels(what, act) && phoneOut()) {
         g_trip = Trip{what, act, id, now, 0};
-        r = "请收起手机（B 或 R 键）再出发";
+        r = "Put the phone away (B, or R) to go";
     } else {
+        util::g_onNotify = noted;
+        g_follow = Follow{seq, now, "", ""};
         r = dispatch(what, act, id);
+        g_follow.answer = r;
+        if (what == "shop") g_follow = Follow{};  // the Mod Shop's page has its own answers
     }
     util::log("phone app: %s %s %s: %s", what.c_str(), act.c_str(), id.c_str(), r.c_str());
-    const std::string res = util::fmt("{\"seq\":%lld,\"text\":%s}", seq, js(r).c_str());
+    const std::string res = "{\"seq\":" + std::to_string(seq) + ",\"text\":" + js(r) + "}";
     util::writeFile(file("phone\\results.json"), res);
     return true;
 }
@@ -921,6 +1049,9 @@ void readRequests(double now) {
 }  // namespace
 
 bool tripWaiting() { return !g_trip.what.empty(); }
+
+// Something the apps show has changed: write the catalogue on the next tick.
+void touch() { g_nextCatalog = 0; }
 
 // The Mod Shop's list for the vehicle it's open for (modshop.cpp): phone\modshop.json.
 void writeShop(const std::string& json) {
@@ -991,6 +1122,7 @@ void checkSetup(double now) {
         if (runner.empty()) return;
         DeleteFileW((runner + L"\\plugins\\ViceLivingLink.asi.old").c_str());
         if (CreateDirectoryW((runner + L"\\scripts").c_str(), nullptr) || GetLastError() == ERROR_ALREADY_EXISTS) {
+            placeCopy(file("phone\\vl_map_homes.png"), runner + L"\\scripts\\vl_map_homes.png");  // the picture of our row in the map's list
             const std::string r = placeCopy(file("phone\\vice_living_phone.luau"), runner + L"\\scripts\\vice_living_phone.luau");
             if (!r.empty()) util::log("phone apps: scripts\\vice_living_phone.luau %s from ViceLiving\\phone", r.c_str());
         }
@@ -1007,13 +1139,13 @@ void checkSetup(double now) {
     const std::wstring runner = parentDir(parentDir(util::dataDir()));
     std::vector<std::string> miss;
     HMODULE link = GetModuleHandleW(L"ViceLivingLink.asi");
-    if (!GetModuleHandleW(L"vise_core.dll")) miss.push_back("VISE（手机应用运行在它上面：请安装 VISE 0.6 或更新版本）");
+    if (!GetModuleHandleW(L"vise_core.dll")) miss.push_back("VISE (the phone apps run on it: install VISE 0.6 or newer)");
     else if (s_restart) {
         util::log("phone apps: ViceLivingLink.asi was put into plugins\\ just now: they work from the next start of the game");
-        util::notify("Vice Living：手机应用刚刚配置好，重启一次游戏即可使用。");
+        util::notify("Vice Living: the phone apps were set up just now. Restart the game once to use them.");
         return;
     } else if (!link) miss.push_back("plugins\\ViceLivingLink.asi");
-    else if (!GetProcAddress(link, "VLL_PhoneUp")) miss.push_back("新版 plugins\\ViceLivingLink.asi（现在的是旧版）");
+    else if (!GetProcAddress(link, "VLL_PhoneUp")) miss.push_back("the new plugins\\ViceLivingLink.asi (an older one is there)");
     if (!runner.empty() && !util::fileExists(runner + L"\\scripts\\vice_living_phone.luau")) miss.push_back("scripts\\vice_living_phone.luau");
     if (!util::fileExists(file("phone\\ViceLivingPhone.exe"))) miss.push_back("ViceLiving\\phone\\ViceLivingPhone.exe");
     if (!util::fileExists(file("phone\\app\\index.html"))) miss.push_back("ViceLiving\\phone\\app\\");
@@ -1021,7 +1153,7 @@ void checkSetup(double now) {
     std::string list;
     for (const std::string& m : miss) list += (list.empty() ? "" : ", ") + m;
     util::log("phone apps: missing %s. Copy the release's mods folder into the game folder (or run Install.cmd); README: Setup", list.c_str());
-    util::notify("Vice Living：手机应用缺少 %s。详见 Vice Living 的 README 中 Setup 一节。", list.c_str());
+    util::notify("Vice Living: the phone apps are missing %s. See Setup in Vice Living's README.", list.c_str());
 }
 
 // UI fiber, every frame: the status bar's clock and money; while the studio works, no one walks into the picture.
@@ -1035,6 +1167,7 @@ void tick(double now) {
     }
     // the Mod Shop answers a highlighted part quicker: it goes on the vehicle as you scroll (v1.16)
     if (now >= g_nextRequests) g_nextRequests = now + (modshop::open() ? 0.12 : 0.4), readRequests(now);
+    followTick();
     tripTick(now);
     modshop::tick(now, phoneOut());
     if (now >= g_nextCatalog) {
@@ -1072,6 +1205,16 @@ std::string lab(const std::string& sub, const std::string& arg) {
         });
         return "looking";
     }
+    if (sub == "sky") {  // sky X Y Z [heading] [wait] [how many] (see shootSky)
+        float v[6] = {0, 0, 0, 0, 0.8f, 0};
+        if (g_on || sscanf(arg.c_str(), "%f %f %f %f %f %f", v, v + 1, v + 2, v + 3, v + 4, v + 5) < 3) return "phone sky X Y Z [heading] [wait] [how many]";
+        dirs(), crashCheck(), g_ini.load(iniPath());
+        const Vector3 at = game::vec(v[0], v[1], v[2]);
+        const float hd = v[3], w = v[4];
+        const int most = int(v[5]);
+        jobs::post("Phone studio", [at, hd, w, most] { shootSky(at, hd, w, most); });
+        return "shooting in the sky";
+    }
     if (sub == "stop") { g_stop = true; return "stopping"; }
     if (sub == "status")
         return g_on ? util::fmt("shooting %s: %d new, %d had, %d failed, %d left", g_what.c_str(), g_done, g_had, g_failed, g_left)
@@ -1108,6 +1251,8 @@ std::string lab(const std::string& sub, const std::string& arg) {
     }
     return "phone open | studio | shoot cars|furniture|homes|biz [N] | stop | status";
 }
+
+int bodyPartOf(const std::string& c) { return clothesPart(c); }  // for the fitting room
 
 }  // namespace phone
 

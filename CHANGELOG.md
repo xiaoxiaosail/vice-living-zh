@@ -2,6 +2,153 @@
 
 Each version's zips are on the [Releases](../../releases) page. Updating keeps your homes, furniture, cars and garages: they live in files the release doesn't have.
 
+## v1.21: Originals, motels, a partner at home and a bigger furniture shop
+
+### New: Originals, clothes no store has
+
+- **Nine pieces to start with** in the Boutique, five for Jason and four for Lucia: varsity jackets, high tops, a polo, jeans and a tee. They are items of their own: nothing in the game is replaced to get them. Buy them on the phone, put them on and take them off there or at home. They stay on when you load, switch characters or reload the mod.
+- **Make your own clothes.** Drop a folder with a small text file and your PNG pictures into `ViceLiving\clothes` and the piece is in the shop. MAKE-YOUR-OWN-CLOTHES.md shows how.
+- **A fitting room.** "Try It On" puts a piece on you right where you stand: left and right for the next one, up and down for another kind, Enter or A to buy. Leave, and you wear what you came in.
+
+### New: a furniture shop twice the size
+
+- **Nearly 4,000 pieces in 19 departments,** sorted by what they are. One sofa is one entry with its colors on the page, not ten entries, and pictures and posters are a wall you look over.
+- **See It in the Room** sets a piece down in front of you before you pay, with its front to you. Lamps and shelves hang on the wall or the ceiling.
+- **New pictures** of every piece, pet and coat: furniture on a plain background, dogs sitting up for theirs.
+
+### New: living together
+
+- **Jason or Lucia can live with you.** Ask the one you aren't playing to move into a home of yours. They sleep at night, are in the kitchen in the morning, out in the day, and in the evening they watch TV, read or have a drink on the sofa. No bed in the house? Then they sleep on the sofa.
+- **Meet Up at Home** has them wait for you there, whatever the hour. Press E or D-pad right at them for a moment together, hold it to take them along.
+
+### New: motels
+
+- **Five rooms at three motels:** the Easy Inn in Port Gellhorn, the Big Day in Ambrosia and the Sunlite in Ocean Beach. Press E or D-pad right at a room's door for a night, hold it for a week at the price of five nights. The real door opens and you can use what's in the room. Checkout is at 11:00, and the front desk texts you before.
+
+### New: more to do with what you own
+
+- **Go Home** is the first thing in Real Estate: one press to any home of yours.
+- **House prices are yours to set,** from 10% to 500%, and so is what you get back when you sell. They are in Books and Loans.
+- **A workshop** for cars you own: engine, brakes, bulletproof tires and a stronger body.
+- **Pets have coats.** Choose one when you buy, or go to the groomer later. A pet keeps its coat now; before, it could come back in another. Move a pet to any home of yours from the phone.
+- **Every app has its own color,** so you see at a glance where you are.
+
+### Installing
+
+- **Install.cmd finds your game itself,** refuses a wrong folder, and ends with a plain list when something is missing that would keep the mod from running. It writes `install-report.txt`, which is what to attach to an issue. It takes seconds now instead of minutes.
+- **More than 32 VISE scripts** used to mean no phone apps at all, because VISE runs none of them then. The installer makes room in `vise.ini`.
+- **It tells you about a newer version** and can get it for you, checked against the release's checksums.
+- **Your homes, cars and outfits are backed up** to Documents\Vice Living\backup, once a day when you play and before every install. With a new runner in a new folder, the installer offers to bring them along.
+- **Uninstall.cmd** takes the mod out and leaves what you own.
+- **It knows which runners and VISE versions we have played with** and says so when yours isn't one. It warns about VISE 0.9.0, about a folder that mixes two VODKA versions, and when the launcher starts the game from another folder.
+
+### Changed
+
+- **Rearrange House always shows your house.** In ordinary houses it began above the ceiling, where only the yard was drawn. It begins in the room you're in and stays in the rooms.
+- **The guards at a home you own work for you** (issue #16): they no longer mind you, and they go after whoever attacks you. At a home that's for sale they let you look around.
+- **Restocking a business** works from anywhere around the building. A new business has no break-ins, bad reviews or inspections for its first three nights.
+- **Mod shop work stays on your car,** also when you leave it on the street. A car you leave with Go There waits where you left it.
+- **The phone tells you how it went** right after buying, selling or bringing a car, and the button you pressed stays the one that's picked.
+
+### Fixed
+
+- **A home full of poison gas.** House 4, Capri is where the game keeps its Fumigation House, and going in could kill you. It isn't for sale any more. If you own it, a message tells you, and selling it gives back all you paid.
+- **Furniture you place faces you.** Rearrange House used to show you the back of every sofa and shelf first.
+- **The map of homes for sale** no longer shows homes that aren't.
+- **The front door** (issues #13 and #16): you come in and go out by it, not on the roof or behind the house, in all the big mansions and the houseboat too. Glass doors that the game never opens let you step through with E.
+- **Missions** (issue #17): during the game's own missions Vice Living leaves the wanted level, the guards and where you wake up alone. A mission could stand still before.
+- **Cars you paid for** (issue #15) aren't stolen ones to the police any more, and the game's own mod shops take them. Older ones can get their papers in the Cars app.
+- **The apps come back** after you switch characters (issue #14).
+- **"Show on the Map"** (issue #13) can be found now: the place is in the map's own list, under Vice Living.
+- **Arriving somewhere,** the camera looks ahead with you instead of back at your face.
+- **People who turn up in your home** a little later than the rest are out of your way too.
+- **Our prompts** no longer stay on the screen over the pause menu.
+- **Homes laid out the wrong way round.** In a new install the mod could learn a home's floor plan mirrored and keep it: half a room counted as outside, and the front door, safe and seats sat in the wrong places. A home that was already wrong in your game puts itself right.
+- **The game closing by itself** when a phone message or a corner notice came close to a trip. The game wrote to a piece of its own interface that was already gone. Vice Living closes that hole when it starts (`ui_guard=0` in homes.ini leaves the game as it is).
+- **Jason or Lucia without a head.** After trying faces in the Character Creator and going back to their own, or after taking the creator out, a restart could leave them with hair, eyes and teeth only. Their own head comes back by itself within a few seconds of loading.
+
+## v1.20: needs, parties and phone messages
+
+### New: needs
+
+- **Food, sleep, hygiene and fun.** Jason and Lucia each have four needs that fall slowly while you play them. What's at home fills them up: the fridge and the stove, a bed, a shower or a bath, a workout, a seat, your pets. The prompt shows where you stand, like "Fridge (Food 15%)".
+- **No punishment.** Nothing bad happens when a need runs low; you get a message now and then. Keep all four up and you feel great: deliveries for your businesses pay 10% more.
+- **Turn it off** with one button on the first page of the Real Estate app.
+
+### New: house parties
+
+- **Throw a party** from an owned home's page while you're in it, for $250. Up to five guests come in, find a place in the room and dance, drink or chat for about six minutes. It's good for your Fun. Send everyone home when you like, or just leave. If nobody can come, you get your money back. There's no music yet.
+
+### New: messages on the game's phone
+
+- **News about your homes, tenants and businesses comes as a phone message** instead of a line in the corner, and the app it's about gets a dot. This needs VISE 0.9.8; without it, news shows in the corner as before.
+
+### Changed
+
+- **Car prices make sense** (issue #12, thanks m3rcyz109). Every car, bike, plane and helicopter now has a price that fits it, so a luxury saloon no longer costs as much as an old hatchback. Boats still go by their length.
+- **Set your own prices.** `my-prices.txt` in the ViceLiving data folder takes lines like `windsor2 | 400000`, and works while the game runs. A price of 0 takes a model off sale, and a line that isn't right is pointed out on screen. Prices, income and costs as a whole are still in `economy.ini`.
+- **Cars you already own keep their value.** Selling pays 60% of what you paid, or a tenth of today's price if that's more. A tenth of the price is also what a vehicle without papers brings, at most $100,000. An insurance claim never costs more than the vehicle itself.
+- **A second way to read a gamepad** (issue #14). The mod now also reads PlayStation (DualShock 4, DualSense) and Switch Pro pads straight from Windows, so its phone apps and prompts no longer depend on VISE for them. Xbox pads work as before. No PlayStation or Switch pad was available here, so this hasn't been tried on a real one: please report how yours does.
+- **One press is one press.** A button held down while an app opens no longer presses something in it, and "Press again" can't be set off by one long press.
+- **Things on a chair's seat or a shelf** move along when you move the furniture under them.
+
+### Fixed
+
+- **Names on the map** went missing when many homes were marked at once.
+- **Reloading the mods in the game** could stop Vice Living on newer versions of ViceHook. It now stops cleanly and comes back.
+- **A slow BuckMe deposit** could be counted as failed and paid a second time.
+
+## v1.19: an economy
+
+### New: the economy (issue #12)
+
+- **One statement a day.** At midnight in the game, everything is added up: what your businesses took in, what they cost to run, rent, bills and loan payments. One message shows the total. **Books and Loans**, a new page in the Real Estate and Businesses apps, shows last night line by line and the week before it.
+- **Relaxed, Normal or Hard.** Normal is the default. Relaxed keeps fixed prices, with no bills and no running costs, much as it was before. Hard means less income and higher costs. Change it any time under Economy in Books and Loans.
+- **Prices that move.** Each neighborhood's homes and businesses get cheaper or dearer over time, from 25% under to 30% over the usual price. **Prices by Area** shows where they stand and what's for sale there, so you can buy low and sell high.
+- **Loans.** Buy a home or a business with 20% down and pay the rest a day at a time, three loans at most. Pay extra or pay it all off whenever you like. If you run short, the rest is overdue and comes off your next income. Nobody takes your home away.
+- **Fix up and sell.** Homes now sell for 80% of what they're worth that day (it was 70%), plus half of what the furniture in them cost. Real Estate's first page can switch fixer-uppers on or off.
+- **Tenants behave like tenants.** Ask low, normal or high rent; a furnished home brings up to 30% more. Now and then someone moves out, pays a day late or needs a repair.
+- **Businesses cost money to run,** and no two days are the same: shops and clubs are busier at the weekend.
+- **Your own numbers.** `economy.ini` sets income, prices, costs and bills in percent, and turns moving prices, loans and tenants on or off.
+
+### New: your places on the map (issue #9)
+
+- **Your homes show on the map now.** Owned homes had no visible marker, because the mod used icon names the game doesn't have. Homes, garages and businesses, yours and the ones for sale, now have icons that fit: a house, a garage, a gas pump, cutlery and so on.
+- **Markers say which place they are.** Each one carries the place's own name, with "(for sale)" behind it if it isn't yours. With VISE 0.9.8 there's also a **Vice Living** section in the map key with everything you own. Tested on VISE 0.9.8; the names haven't been tested with ViceHook's own `ViceHook.dll` in `mods\`.
+- **Guards leave you alone at home.** Near a home you own, or one you're looking at, private security no longer attacks you just for being there. They still fight back if you start it. To turn it off, set `guards_leave_you=0` in `ViceLiving\homes.ini` with the game closed.
+
+### Changed
+
+- **Pay with everything you have.** A purchase that's more than your cash or your BuckMe alone now takes from both.
+- **Savings.** BuckMe can only hold so much, depending on your game. Money that didn't fit after a sale was lost. Now it waits under **Savings** in Books and Loans, and you can buy homes and businesses with it.
+- **Clearer phone pages.** Pages scroll properly, buttons are easier to read, and places outside the city show an area name.
+- **Newer versions of other mods.** Works on VISE 0.9.8 and next to Kerosene 0.14.5 (F4 menu). The prompts at home wait while Kerosene's menu is open, so a press in the menu no longer also uses what's behind it.
+- **Phone colours are no longer washed out:** dark pages are dark again. The idea came from Stebulous (issue #13), thank you!
+
+### Fixed
+
+- **Crash after closing the map with a phone app open** (issue #13). The phone swapped and removed its app's picture while the game was paused. Now it only does that while the game is running. The same steps that crashed the game here before the change no longer do, ten times in a row.
+- **Your own garage in a restricted place** no longer leaves you with a wanted level (issue #9). The game still gives you a star for being there; within a second or so the mod clears it. Stars you brought with you, or earn by shooting, stay.
+- **A garage could be paid for twice** when Buy was pressed again while the first payment was still going through.
+- **Hiring a manager, letting them go and hiring again** no longer restocks the business for free each time.
+- **Selling a garage while you stand in it** no longer shuts you in: its door closes once you're out.
+- **Small things are easier to pick in Rearrange House.** Pointing at a thin lamp could pick the sofa behind it, so storing the lamp put the sofa away instead.
+
+## v1.18: tidy up, wake up at home, garages take any car
+
+### New
+
+- **Tidy Up** (issue #9). Many homes come lived-in: clothes and shoes on the floor, litter, party leftovers, drugs. That mess belongs to the house itself, which is why it couldn't be picked up (the clothes in House 6, La Perle). In Rearrange House, press **T** (**View** on a controller, **Create** on a PlayStation pad) and it's cleared away, and it stays gone every time you come back. Press it again to bring it back. 11 of the game's home designs have mess to clear; a few small things that are part of the room itself stay.
+- **Wake up here** (issue #9). Hold **E** / **D-pad right** at the front door inside one of your homes, or at one of the house's own beds. You then start in that home when the game loads and after you die. Hold it again to stop. One home at a time. When you die during a mission (mission people nearby), the game's own respawn is kept.
+- **Show on the Map** (issue #9). A home, garage or business for sale has **Show on the Map** on its page in the phone; Real Estate's first page can put every home for sale on the map at once. A marker turns into the owned kind when you buy the place.
+
+### Fixed
+
+- **Garages take any car** (issue #10). A car you take off the street, or one of the story's own cars, was turned away at the garage: the game counts every car you've driven as its own. Now they park like a bought car, and from then on they're yours in the Cars app.
+- **Garage 1, Southside** (issue #10). It's really a storeroom, full of shelving with scaffolding in it, and a car taken out came out on top of it. A car now comes out inside a garage only when there's a clear way from there to the door. Otherwise it comes out on the driveway, ready to drive off.
+- **E sometimes did nothing** at a sink, shower or shift door, though its prompt was on screen. Two causes: the mod could miss you letting go of the key, and the game's idle camera (the one with black bars that starts when you stand still) hid the prompt and swallowed the press. Now a missed key-up counts as a fresh press, and under the idle camera the prompt you had before it stays while you stand there, so E and hold E still work. At a customer's door on a shift, Hand over shows wherever you look.
+- **Other keyboards** (issue #9). Rearrange House reads its letter keys by where they sit on the keyboard. On a French AZERTY keyboard you fly with ZQSD, go down with A and turn with W X, and the help line names your own keys.
+
 ## v1.17: run your businesses, live in your home
 
 ### New: running a business
