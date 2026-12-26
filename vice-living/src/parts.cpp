@@ -90,7 +90,7 @@ void run(const char* name, void (*fn)(double), double now) {
     const std::string where = place();  // (letting go can fault too)
     if (const auto l = letGos().find(name); l != letGos().end() && !call([](void* v) { reinterpret_cast<void (*)()>(v)(); }, reinterpret_cast<void*>(l->second))) util::log("FAULT while the %s let go", name);
     util::log("FAULT in %s (%d): %s. It rests %s; the rest of the mod goes on", name, p->faults, where.c_str(), forGood ? "until the game is started again" : "for 20 seconds");
-    if (forGood) util::notify("Vice Living: something went wrong with the %s. They rest until you start the game again; everything else goes on. The log says where.", name);
+    if (forGood) util::notify("Vice Living：%s 这部分出了点问题，会暂停到下次启动游戏；其他功能照常运行。日志里有出错位置。", name);
 }
 void job(const std::string& label, const std::function<void()>& fn) {
     struct Turn { const std::function<void()>* fn; bool fault; } t{&fn, !g_faultIn.empty() && g_faultIn == "job"};
@@ -101,7 +101,7 @@ void job(const std::string& label, const std::function<void()>& fn) {
     if (call([](void* v) { const Turn& x = *static_cast<Turn*>(v); if (x.fault) faultNow(); (*x.fn)(); }, &t)) return;
     const int n = ++g_parts["job " + label].faults;
     util::log("FAULT in the job \"%s\" (%d): %s. The job is dropped%s; the rest of the mod goes on", label.c_str(), n, place().c_str(), n >= 3 ? ", and isn't run again until the game is started again" : "");
-    if (n == 1) util::notify("Vice Living: that didn't work (%s). The log says where it went wrong.", label.c_str());
+    if (n == 1) util::notify("Vice Living：刚才那一步没成功（%s），日志里有出错位置。", label.c_str());
 }
 static std::wstring madeFile() { return util::dataDir() + L"made.on"; }
 void made(uint64_t a, uint64_t b, uint64_t model, bool hid) {

@@ -71,7 +71,10 @@ def main():
                 'text.' + fnv('Boxer (Male)'), 'text.' + fnv('Leghorn Chicken (Hen)'), 'text.' + fnv('Full Builds'),
                 'text.' + fnv('Main Color'), 'text.' + fnv('Restore Skirts'),
                 'name.category.Dogs', 'name.category.Small Pets', 'name.category.Farm',
-                'name.category.Leggings & Briefs', 'name.category.Sports Tops'):
+                'name.category.Bikini Bottoms & Leggings', 'name.category.Jackets & Coats',
+                'name.category.Garage & Shop', 'name.category.Counters', 'name.category.Mattresses & Pillows',
+                'text.' + fnv('Bayou Corner Sofa'), 'text.' + fnv('Easy Inn'), 'text.' + fnv('Motel'),
+                'text.' + fnv('Big Day, Room 109')):
         if key not in zh: print('  MISSING', key); dropped += 1
     if dropped: sys.exit(1)
     print('locale check OK')

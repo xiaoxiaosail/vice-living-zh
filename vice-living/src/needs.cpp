@@ -16,10 +16,10 @@ namespace {
 enum Need { Food, Sleep, Hygiene, Fun, kNeeds };
 struct Info { const char* key; const char* label; double hours; const char* low; };
 const Info kInfo[kNeeds] = {  // hours: how many of the game's hours from full to empty (an hour is two real minutes)
-    {"food", "Food", 30, "Getting hungry. A fridge or a stove at home sorts that out."},
-    {"sleep", "Sleep", 40, "Getting tired. A night in a bed at home sorts that out."},
-    {"hygiene", "Hygiene", 48, "Time to freshen up. A shower or a bath at home sorts that out."},
-    {"fun", "Fun", 48, "Getting bored. Work out, pet your pet or put your feet up at home."},
+    {"food", "食物", 30, "肚子饿了。家里有冰箱或灶台就能解决。"},
+    {"sleep", "睡眠", 40, "有点累了。回家在床上睡一晚就好。"},
+    {"hygiene", "卫生", 48, "该清爽一下了。家里的淋浴或浴缸就能解决。"},
+    {"fun", "Fun", 48, "有点无聊了。在家锻炼一下、摸摸宠物，或者歇歇脚都行。"},
 };
 constexpr double kLow = 20, kAgain = 50, kGreat = 70, kStart = 80;
 constexpr double kReminderGap = 600;  // real seconds between two reminders
@@ -55,7 +55,7 @@ void save() {
     g_ini.seti("on", g_on ? 1 : 0);
     for (const auto& kv : g_leads)
         for (int i = 0; i < kNeeds; ++i) g_ini.seti(kv.first + "." + kInfo[i].key, int(std::lround(kv.second.v[i] * 10)));
-    g_ini.save(file(), "# Vice Living: how Jason and Lucia are doing, in tenths of a percent\n");
+    g_ini.save(file(), "# Vice Living：杰森和露西亚的状态（需求）数值，单位为千分之一。\n");
 }
 std::string whoNow() {  // "" while you're neither of them (the screen is loading, or a mod made you someone else)
     const Ped me = game::me();
@@ -95,7 +95,7 @@ double mean(const Lead& l) {
 }
 const char* feeling(const Lead& l) {
     const double m = mean(l);
-    return m >= kGreat ? "You feel great" : m >= 45 ? "You feel fine" : m >= 25 ? "You could use some looking after" : "You're worn out";
+    return m >= kGreat ? "状态极佳" : m >= 45 ? "状态不错" : m >= 25 ? "需要人照顾一下" : "累坏了";
 }
 std::string all(const Lead& l) {
     std::string s;

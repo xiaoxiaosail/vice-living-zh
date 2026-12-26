@@ -169,7 +169,7 @@ void bringOne(double now) {
     // let go with the job, however that ends (skipped too); unless it was let go in the job already, when the next may be under way
     const std::shared_ptr<bool> mark(new bool(true), [](bool* m) { if (*m) g_making = false; delete m; });
     const std::string place = g_id;
-    const bool posted = jobs::post("party guest", [=] {
+    const bool posted = jobs::post("派对客人", [=] {
         Ped e{};
         std::string why;
         util::log("party: calling %s", look.c_str());
@@ -269,17 +269,17 @@ int64_t price() { return kPrice; }
 
 // From the phone, at a home of yours that's fit to live in. The answer is what the app shows.
 std::string start(const std::string& id, const std::string& label) {
-    if (!g_id.empty() || g_starting) return "There's a party on already";
-    if (homes::homeHereId() != id) return "Go to " + label + " first: a party needs its host";
-    if (PLAYER::GET_PLAYER_WANTED_LEVEL(game::me()) > 0) return "Not with the police after you";
+    if (!g_id.empty() || g_starting) return "已经有一场派对在开了";
+    if (homes::homeHereId() != id) return "先去 " + label + " 吧：派对需要主人在场";
+    if (PLAYER::GET_PLAYER_WANTED_LEVEL(game::me()) > 0) return "警察正在追你，不行";
     if (const std::string no = homes::cantAfford(kPrice); !no.empty()) return no;
     const bool queued = jobs::post("party", [id, label, mark = parts::held(g_starting)] {  // held till it's done: finding room and paying both take a moment
         Vector3 door{};
-        if (homes::homeHereId() != id) return util::notify("Go back inside first: a party needs its host");
+        if (homes::homeHereId() != id) return util::notify("先进屋：派对需要主人在场");
         if (!homes::petPlace(id, &door)) return;
         std::vector<Vector3> spots = homes::partySpots(kMost);
         util::log("party: %d places on the floor at %s", int(spots.size()), label.c_str());
-        if (spots.size() < 2) return util::notify("There's no room for a party there: clear some floor first");
+        if (spots.size() < 2) return util::notify("这里没地方开派对：先清出一些空地");
         std::string how;
         if (!homes::payFor(kPrice, &how)) return util::notify("%s", how.c_str());
         g_spots = spots, g_door = door, g_id = id, g_label = label;
@@ -289,16 +289,16 @@ std::string start(const std::string& id, const std::string& label) {
         note();
         g_started = util::now(), g_next = g_started + 3, g_fun = g_started + 30, g_gone = 0, g_wanted = 0;
         util::log("party: started at %s (%s)", label.c_str(), how.c_str());
-        util::notify("Party at %s (%s, %s): your friends are on their way", label.c_str(), homes::moneyText(kPrice).c_str(), how.c_str());
+        util::notify("在 %s 开派对（%s，%s）：你的朋友们正在路上", label.c_str(), homes::moneyText(kPrice).c_str(), how.c_str());
         phone::touch();
     });
-    if (!queued) { return "Busy just now: try again in a moment"; }
-    return "Calling your friends";
+    if (!queued) { return "现在正忙：稍后再试"; }
+    return "正在呼叫朋友";
 }
 std::string stop() {
-    if (!on()) return "There's no party on";
+    if (!on()) return "现在没有派对";
     windUp(util::now(), "", "you called it a night");
-    return "Party's over: everyone's on their way out";
+    return "派对结束：大家正在离开";
 }
 
 void tick(double now) {
@@ -306,9 +306,9 @@ void tick(double now) {
     g_tick = now + 0.25;
     static bool looked = false;
     if (!looked) { looked = true; leftOver(); }
-    if (g_refund) g_refund = !jobs::post("party money", [] {  // paying waits for the game: never on the main loop
+    if (g_refund) g_refund = !jobs::post("派对退款", [] {  // paying waits for the game: never on the main loop
         const std::string where = homes::payBack(kPrice);
-        util::notify("Nobody had come to the party, so your money's back%s%s", where.empty() ? "" : " ", where.c_str());
+        util::notify("没人来参加派对，钱已退回%s%s", where.empty() ? "" : " ", where.c_str());
     });
     lateOnes(now);
     if (g_id.empty()) return;
@@ -316,7 +316,7 @@ void tick(double now) {
     if (homes::stillAt(g_id)) g_gone = 0;
     else if (!g_gone) g_gone = now;
     else if (now - g_gone > 3) {
-        if (!g_ending) util::notify("You left, so the party at %s is over", g_label.c_str());
+        if (!g_ending) util::notify("你离开了，%s 的派对结束", g_label.c_str());
         return over("you left");
     }
     if (!g_ending) {
@@ -325,11 +325,11 @@ void tick(double now) {
         else if (!g_wanted) g_wanted = now;
         for (const Guest& g : g_guests) {
             if (!game::exists(g.e) || !(engine::ped::isDown(H(g.e)) || engine::entity::damagedBy(H(g.e), H(game::me())))) continue;
-            windUp(now, "That's the end of the party: nobody stays for a fight", "a guest was hurt");
+            windUp(now, "派对到此为止：没人愿意留下来打架", "a guest was hurt");
             break;
         }
-        if (g_wanted && now - g_wanted > 2) windUp(now, "The police are after you: everyone's leaving", "wanted");
-        if (now - g_started > kLasts) windUp(now, "That was a good party. Everyone's heading home", "time's up");
+        if (g_wanted && now - g_wanted > 2) windUp(now, "警察在追你：大家都要走了", "wanted");
+        if (now - g_started > kLasts) windUp(now, "派对很尽兴。大家都回家了", "time's up");
     }
     if (!g_ending) {
         if (!g_making && g_come < int(g_spots.size()) && now >= g_next) bringOne(now);

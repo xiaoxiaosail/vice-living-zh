@@ -37,19 +37,19 @@ std::vector<Loan> g_loans;
 constexpr int kMaxLoans = 3, kHistory = 14, kWeek = 7;
 
 const char* const kSettings =
-    "# Vice Living's economy. Change a number, save the file and start the game again.\n"
-    "# The easiest switch is in the phone, not here: Businesses > Books and Loans > Economy.\n"
+    "# Vice Living 的经济系统。改动数字后保存文件，重新启动游戏生效。\n"
+    "# 最方便的开关在手机里，不在这个文件：产业 > 账本与贷款 > 经济。\n"
     "\n"
-    "# How much businesses take in, how much everything costs to buy, how much businesses cost to run and how high the\n"
-    "# bills at home are, in percent (100 = as intended, 50 = half, 200 = double).\n"
+    "# 产业收入、所有东西的购买价格、产业运营成本、住宅账单的高低，\n"
+    "# 都用百分比表示（100 = 标准，50 = 一半，200 = 双倍）。\n"
     "income_percent=100\n"
     "price_percent=100\n"
     "costs_percent=100\n"
     "bills_percent=100\n"
     "\n"
     "# 1 = on, 0 = off.\n"
-    "# market: prices go up and down in each part of the map.   loans: buying with a loan.\n"
-    "# tenants: tenants can pay late, need a repair or move out.\n"
+    "# market：地图各区的物价会涨跌。   loans：可以贷款购买。\n"
+    "# tenants：租客可能迟交房租、要求维修或者搬走。\n"
     "market=1\n"
     "loans=1\n"
     "tenants=1\n";
@@ -70,7 +70,7 @@ void saveLoans() {
     g_state.set("loans", all);
 }
 
-void save() { g_state.save(dir(L"economy-state.ini"), "# Vice Living's own notes about prices, loans and the books. The settings are in economy.ini.\n"); }
+void save() { g_state.save(dir(L"economy-state.ini"), "# Vice Living 关于物价、贷款和账本的记录。设置项在 economy.ini 里。\n"); }
 
 void load() {
     if (g_loaded) return;
@@ -96,7 +96,7 @@ int64_t round5000(int64_t v) { return std::max<int64_t>(5000, (v + 2500) / 5000 
 
 // ---- the rules -----------------------------------------------------------------------------------
 int mode() { load(); return std::clamp(g_state.geti("mode", 1), 0, 2); }  // 0 relaxed (as before v1.19), 1 normal, 2 hard
-const char* modeName(int m) { return m == 0 ? "Relaxed" : m == 2 ? "Hard" : "Normal"; }
+const char* modeName(int m) { return m == 0 ? "轻松" : m == 2 ? "困难" : "普通"; }
 bool marketOn() { return mode() > 0 && g_set.geti("market", 1) != 0; }
 bool loansOn() { load(); return g_set.geti("loans", 1) != 0; }
 bool tenantsOn() { return mode() > 0 && g_set.geti("tenants", 1) != 0; }
@@ -167,8 +167,8 @@ void marketDay(const std::vector<std::string>& districts) {
 std::string marketText(const std::string& district) {
     if (!marketOn()) return "";
     const int w = weekChange(district), i = indexPercent(district);
-    std::string s = i >= 108 ? "Prices are high in " + district : i <= 92 ? "Prices are low in " + district : "Prices are normal in " + district;
-    if (w) s += util::fmt(", %s %d%% this week", w > 0 ? "up" : "down", std::abs(w));
+    std::string s = i >= 108 ? "物价偏高：" + district : i <= 92 ? "物价偏低：" + district : "物价正常：" + district;
+    if (w) s += util::fmt("，本周%s %d%%", w > 0 ? "上涨" : "下跌", std::abs(w));
     return s;
 }
 
@@ -220,9 +220,9 @@ int64_t loanDaily(const std::string& kind, int64_t price) {
 
 std::string cantBorrow(int64_t price) {
     load();
-    if (!loansOn()) return "Loans are switched off";
-    if (overdue() > 0) return "Pay your overdue bills first";
-    if ((int)g_loans.size() >= kMaxLoans) return "You have three loans already: pay one off first";
+    if (!loansOn()) return "贷款功能已关闭";
+    if (overdue() > 0) return "请先付清逾期账单";
+    if ((int)g_loans.size() >= kMaxLoans) return "你已经有 3 笔贷款了：请先还清一笔";
     return homes::cantAfford(downPayment(price));
 }
 
@@ -262,7 +262,7 @@ int64_t loansDay(std::vector<std::string>* news) {  // today's payments; what ca
     for (Loan& l : g_loans) {
         due += l.daily;
         l.left -= l.left / std::max(1, l.days);
-        if (--l.days <= 0) { l.left = 0; news->push_back("The loan for " + l.name + " is paid off"); }
+        if (--l.days <= 0) { l.left = 0; news->push_back("「" + l.name + "」的贷款已还清"); }
     }
     g_loans.erase(std::remove_if(g_loans.begin(), g_loans.end(), [](const Loan& l) { return l.days <= 0; }), g_loans.end());
     saveLoans();
@@ -325,88 +325,88 @@ std::string phoneAct(const std::string& act, const std::string& id) {
     load();
     if (act.compare(0, 4, "mode") == 0 && act.size() == 5) {
         setMode(act[4] - '0');
-        return util::fmt("The economy is now %s", modeName(mode()));
+        return util::fmt("经济模式已切换为%s", modeName(mode()));
     }
     if (act == "hpup" || act == "hpdown" || act == "hpusual") {  // what homes cost
         g_state.seti("home_prices", act == "hpusual" ? 100 : std::clamp(homePrices() + (act == "hpup" ? 10 : -10), 10, 500)), save();
         util::log("economy: homes cost %d%%", homePrices());
-        return util::fmt("Homes cost %d%% of the usual price", homePrices());
+        return util::fmt("房价为平常的 %d%%", homePrices());
     }
     if (act == "svup" || act == "svdown" || act == "svusual") {  // and sell for
         g_state.seti("home_sale", act == "svusual" ? 80 : std::clamp(homeSale() + (act == "svup" ? 10 : -10), 0, 100)), save();
         util::log("economy: homes sell for %d%%", homeSale());
-        return util::fmt("You get %d%% of a home's price back", homeSale());
+        return util::fmt("卖房可拿回房价的 %d%%", homeSale());
     }
     if (act == "paybills") {
         const int64_t o = overdue();
-        if (o <= 0) return "Nothing is overdue";
+        if (o <= 0) return "没有逾期账单";
         const std::string no = homes::cantAfford(o);
         if (!no.empty()) return no;
-        jobs::post("Paying the bills", [] {
+        jobs::post("支付账单", [] {
             const int64_t due = overdue();
             std::string how;
             if (due <= 0 || !homes::charge(due, &how)) return;
             clearOverdue();
-            util::notify("Your overdue bills are paid: %s (%s)", homes::moneyText(due).c_str(), how.c_str());
+            util::notify("逾期账单已付清：%s（%s）", homes::moneyText(due).c_str(), how.c_str());
             phone::touch();
         });
         return "Paid " + homes::moneyText(o);
     }
     if (act == "withdraw") {  // savings into BuckMe: what doesn't fit stays in them
-        if (biz::held() <= 0) return "Your savings are empty";
-        jobs::post("Moving your savings", [] {
+        if (biz::held() <= 0) return "你的储蓄是空的";
+        jobs::post("正在转出储蓄", [] {
             const int64_t had = biz::held();
             if (had <= 0) return;
             const int64_t moved = homes::toBuckMe(had);  // paid in first, then taken off: a crash in between loses nothing
             if (moved > 0) biz::takeHeld(moved);
-            util::notify(moved > 0 ? "%s moved out of your savings" : "BuckMe is full: your savings stay where they are", homes::moneyText(moved).c_str());
+            util::notify(moved > 0 ? "%s 已从你的储蓄转出" : "BuckMe 已满：储蓄留在原处", homes::moneyText(moved).c_str());
             phone::touch();
         });
-        return "Moving your savings to BuckMe";
+        return "正在把储蓄转入 BuckMe";
     }
     if (act == "payextra") {  // part of a loan early: the days stay, the daily payment goes down with it
         const size_t slash = id.find('/'), last = id.rfind('/');
-        if (slash == std::string::npos || last == slash) return "Unknown request";
+        if (slash == std::string::npos || last == slash) return "未知请求";
         const std::string kind = id.substr(0, slash), what = id.substr(slash + 1, last - slash - 1);
         const int64_t amount = num(id.substr(last + 1));
-        if (amount <= 0) return "Unknown request";
+        if (amount <= 0) return "未知请求";
         const int64_t left = owes(kind, what);
-        if (left <= 0) return "There is no loan on that";
+        if (left <= 0) return "那里没有贷款";
         if (amount >= left) return phoneAct("payoff", kind + "/" + what);
         const std::string no = homes::cantAfford(amount);
         if (!no.empty()) return no;
-        jobs::post("Paying off part of a loan", [kind, what, amount] {
+        jobs::post("提前偿还部分贷款", [kind, what, amount] {
             std::string how;
             if (owes(kind, what) <= amount || !homes::charge(amount, &how)) return;
             for (Loan& l : g_loans)
                 if (l.kind == kind && l.id == what) {
                     l.daily = std::max<int64_t>(1, (int64_t)std::ceil(double(l.daily) * double(l.left - amount) / double(l.left)));
                     l.left -= amount;
-                    util::notify("%s paid off the loan (%s): %s left, %s a day", homes::moneyText(amount).c_str(), how.c_str(), homes::moneyText(l.left).c_str(), homes::moneyText(l.daily).c_str());
+                    util::notify("已提前还贷 %s（%s）：还剩 %s，每天 %s", homes::moneyText(amount).c_str(), how.c_str(), homes::moneyText(l.left).c_str(), homes::moneyText(l.daily).c_str());
                 }
             saveLoans(); save();
             phone::touch();
         });
-        return util::fmt("%s paid off the loan", homes::moneyText(amount).c_str());
+        return util::fmt("已提前还贷 %s", homes::moneyText(amount).c_str());
     }
     if (act == "payoff") {
         const size_t slash = id.find('/');
         const std::string kind = id.substr(0, slash), what = slash == std::string::npos ? "" : id.substr(slash + 1);
         const int64_t left = owes(kind, what);
-        if (left <= 0) return "There is no loan on that";
+        if (left <= 0) return "那里没有贷款";
         const std::string no = homes::cantAfford(left);
         if (!no.empty()) return no;
-        jobs::post("Paying off a loan", [kind, what] {
+        jobs::post("还清贷款", [kind, what] {
             const int64_t due = owes(kind, what);
             std::string how;
             if (due <= 0 || !homes::charge(due, &how)) return;
             closeLoan(kind, what);
-            util::notify("Loan paid off: %s (%s)", homes::moneyText(due).c_str(), how.c_str());
+            util::notify("贷款已还清：%s（%s）", homes::moneyText(due).c_str(), how.c_str());
             phone::touch();
         });
-        return "Paid off for " + homes::moneyText(left);
+        return "已还清，共 " + homes::moneyText(left);
     }
-    return "Unknown request";
+    return "未知请求";
 }
 
 std::string lab(const std::string& sub, const std::string& arg) {

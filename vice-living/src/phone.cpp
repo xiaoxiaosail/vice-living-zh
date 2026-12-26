@@ -338,7 +338,7 @@ void frame(const Entity& e, const Dims& d, Vector3 toCam) {
 void shootThings(bool cars, int most, const std::string& check = "") {
     Vector3 stand;
     float hd;
-    if (!studio(&stand, &hd)) { util::notify("Stand where things should be photographed and run: phone studio"); return; }
+    if (!studio(&stand, &hd)) { util::notify("请站到要拍摄的物品前，然后输入：phone studio"); return; }
     struct Job { uint64_t key; std::string model, path; };
     std::vector<Job> jobs;
     if (cars) {
@@ -519,7 +519,7 @@ void shootSky(Vector3 at, float hd, float waitS, int most) {
 void shootPets(int most) {
     Vector3 stand;
     float hd;
-    if (!studio(&stand, &hd)) { util::notify("Stand where things should be photographed and run: phone studio"); return; }
+    if (!studio(&stand, &hd)) { util::notify("请站到要拍摄的物品前，然后输入：phone studio"); return; }
     const int n = pets::kindCount();
     begin("pets", n);
     g_quiet = true;
@@ -557,7 +557,7 @@ void shootPets(int most) {
         hidePeople();
         Ped e{};
         if (!vspawn::ped(key, spot, faceHeading, &e, &why)) { fail(k, why); continue; }
-        if (coat >= 0 && !pets::coatOn(e, coat)) { game::deleteEntity(e); fail(k, "the coat didn't go on"); continue; }
+        if (coat >= 0 && !pets::coatOn(e, coat)) { game::deleteEntity(e); fail(k, "毛色没换上"); continue; }
         PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS(e, TRUE);
         TASK::TASK_STAND_STILL(e, -1);
         wait(0.8);
@@ -621,7 +621,7 @@ void frameOn(const Ped& p, int part, const Vector3& toCam, float ground, float t
 void shootClothes(int most, const std::string& only) {
     Vector3 stand;
     float hd;
-    if (!studio(&stand, &hd)) { util::notify("Stand where things should be photographed and run: phone studio"); return; }
+    if (!studio(&stand, &hd)) { util::notify("请站到要拍摄的物品前，然后输入：phone studio"); return; }
     // one item's id, or several with commas between: those shot again whether or not they have a photo
     std::vector<uint32_t> onlyIds;
     if (only != "M" && only != "F" && only != "SAMPLE")
@@ -966,7 +966,7 @@ std::string dispatch(const std::string& what, const std::string& act, const std:
     return what == "homes" ? homes::phoneAct(act, id) : what == "garage" ? garage::phoneAct(act, id)
          : what == "biz" ? biz::phoneAct(act, id) : what == "clothes" ? clothes::phoneAct(act, id)
          : what == "garages" ? garages::phoneAct(act, id) : what == "pets" ? pets::phoneAct(act, id)
-         : what == "eco" ? economy::phoneAct(act, id) : what == "shop" ? modshop::phoneAct(act, id) : std::string("Unknown request");
+         : what == "eco" ? economy::phoneAct(act, id) : what == "shop" ? modshop::phoneAct(act, id) : std::string("未知请求");
 }
 bool phoneOut() { return PED::IS_PED_RUNNING_MOBILE_PHONE_TASK(game::me(), FALSE) != FALSE; }
 void tripTick(double now) {
@@ -1020,7 +1020,7 @@ bool handleRequest(const std::string& raw, double now) {
     if (!tries) fitting::drop();
     if (travels(what, act) && phoneOut()) {
         g_trip = Trip{what, act, id, now, 0};
-        r = "Put the phone away (B, or R) to go";
+        r = "请收起手机（B 或 R 键）再出发";
     } else {
         util::g_onNotify = noted;
         g_follow = Follow{seq, now, "", ""};
@@ -1139,13 +1139,13 @@ void checkSetup(double now) {
     const std::wstring runner = parentDir(parentDir(util::dataDir()));
     std::vector<std::string> miss;
     HMODULE link = GetModuleHandleW(L"ViceLivingLink.asi");
-    if (!GetModuleHandleW(L"vise_core.dll")) miss.push_back("VISE (the phone apps run on it: install VISE 0.6 or newer)");
+    if (!GetModuleHandleW(L"vise_core.dll")) miss.push_back("VISE（手机应用运行在它上面：请安装 VISE 0.6 或更新版本）");
     else if (s_restart) {
         util::log("phone apps: ViceLivingLink.asi was put into plugins\\ just now: they work from the next start of the game");
-        util::notify("Vice Living: the phone apps were set up just now. Restart the game once to use them.");
+        util::notify("Vice Living：手机应用刚刚配置好，重启一次游戏即可使用。");
         return;
     } else if (!link) miss.push_back("plugins\\ViceLivingLink.asi");
-    else if (!GetProcAddress(link, "VLL_PhoneUp")) miss.push_back("the new plugins\\ViceLivingLink.asi (an older one is there)");
+    else if (!GetProcAddress(link, "VLL_PhoneUp")) miss.push_back("新版 plugins\\ViceLivingLink.asi（现在的是旧版）");
     if (!runner.empty() && !util::fileExists(runner + L"\\scripts\\vice_living_phone.luau")) miss.push_back("scripts\\vice_living_phone.luau");
     if (!util::fileExists(file("phone\\ViceLivingPhone.exe"))) miss.push_back("ViceLiving\\phone\\ViceLivingPhone.exe");
     if (!util::fileExists(file("phone\\app\\index.html"))) miss.push_back("ViceLiving\\phone\\app\\");
@@ -1153,7 +1153,7 @@ void checkSetup(double now) {
     std::string list;
     for (const std::string& m : miss) list += (list.empty() ? "" : ", ") + m;
     util::log("phone apps: missing %s. Copy the release's mods folder into the game folder (or run Install.cmd); README: Setup", list.c_str());
-    util::notify("Vice Living: the phone apps are missing %s. See Setup in Vice Living's README.", list.c_str());
+    util::notify("Vice Living：手机应用缺少 %s。详见 Vice Living 的 README 中 Setup 一节。", list.c_str());
 }
 
 // UI fiber, every frame: the status bar's clock and money; while the studio works, no one walks into the picture.

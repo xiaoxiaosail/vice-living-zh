@@ -72,7 +72,7 @@ void leftOver() {
     ENTITY::FREEZE_ENTITY_POSITION(p, FALSE);
     CAM::RENDER_SCRIPT_CAMS(FALSE, FALSE, 0, TRUE, FALSE, 0);
     util::log("fitting: the mod was reloaded in the fitting room: out of it, dressed from the wardrobe");
-    if (p == game::me() && !ENTITY::IS_ENTITY_DEAD(p)) jobs::post("Your own clothes", [] { wardrobe::dressFromWardrobe(true); });
+    if (p == game::me() && !ENTITY::IS_ENTITY_DEAD(p)) jobs::post("换回自己的衣服", [] { wardrobe::dressFromWardrobe(true); });
 }
 bool same(const metaped::Worn& a, const metaped::Worn& b) { return a.item == b.item && a.cat == b.cat; }
 bool has(const std::vector<metaped::Worn>& v, uint32_t item) { return std::any_of(v.begin(), v.end(), [item](const metaped::Worn& p) { return p.item == item; }); }
@@ -107,7 +107,7 @@ void apply() {  // the chosen piece on you, over your own clothes
     const uint32_t id = p->id;
     const std::string name = p->name;
     g_asked = id, g_applyAt = 0;
-    jobs::post("Trying it on", [id, name, mark = parts::counted(g_jobs)] {
+    jobs::post("试穿中", [id, name, mark = parts::counted(g_jobs)] {
         const Ped me = game::me();
         if (game::exists(me) && me == g_ped) {
             if (!ownClothesBack(me)) util::log("fitting: your own clothes didn't all go back on before %08X", id);
@@ -118,7 +118,7 @@ void apply() {  // the chosen piece on you, over your own clothes
             }
             g_shown = ok ? id : 0;
             util::log("fitting: %08X %s %s", id, name.c_str(), ok ? "is on" : "didn't go on");
-            if (!ok) g_wont = id, say("That one won't go on you here");
+            if (!ok) g_wont = id, say("这件在你身上穿不上");
         }
     });
 }
@@ -153,18 +153,18 @@ bool enter() {
     const uint32_t want = g_want;
     g_want = 0;
     const char who = playing();
-    if (!who || !(me == game::basePed())) { util::notify("The fitting room is for Jason and Lucia"); return false; }
-    if (PED::IS_PED_IN_ANY_VEHICLE(me, FALSE, FALSE, FALSE)) { util::notify("Get out of the car first to try clothes on"); return false; }
-    if (story::on()) { util::notify("Not during a mission"); return false; }
-    if (PLAYER::GET_PLAYER_WANTED_LEVEL(me) > 0) { util::notify("Lose the police first"); return false; }
-    if (homes::busyHere()) { util::notify("Finish what you're doing with the furniture first"); return false; }
+    if (!who || !(me == game::basePed())) { util::notify("试衣间只对杰森和露西亚开放"); return false; }
+    if (PED::IS_PED_IN_ANY_VEHICLE(me, FALSE, FALSE, FALSE)) { util::notify("先下车再试衣服"); return false; }
+    if (story::on()) { util::notify("任务进行中不能试穿"); return false; }
+    if (PLAYER::GET_PLAYER_WANTED_LEVEL(me) > 0) { util::notify("先摆脱警察"); return false; }
+    if (homes::busyHere()) { util::notify("先把家具这边的事忙完"); return false; }
     if (ENTITY::IS_ENTITY_DEAD(me) || ENTITY::IS_ENTITY_IN_WATER(me) || PED::IS_PED_FALLING(me)) return false;
     build(who);
-    if (!goTo(want)) { util::notify("That piece isn't %s's", who == 'M' ? "Jason" : "Lucia"); return false; }
+    if (!goTo(want)) { util::notify("这件不是%s的", who == 'M' ? "杰森" : "露西亚"); return false; }
     g_was.clear();
-    if (!metaped::worn(me, &g_was) || g_was.empty()) { util::notify("Your clothes couldn't be read just now: try again in a moment"); return false; }
+    if (!metaped::worn(me, &g_was) || g_was.empty()) { util::notify("刚才读不到你的衣服：稍后再试一次"); return false; }
     g_cam = CAM::CREATE_CAMERA(util::joaat("DEFAULT_SCRIPTED_CAMERA"), FALSE);
-    if (g_cam < 0) { util::notify("The game made no camera for the fitting room"); return false; }
+    if (g_cam < 0) { util::notify("游戏没能为试衣间创建镜头"); return false; }
     // Which way to face: the way with the most room in front (a wall there would hide you), the way you look first.
     const Vector3 c = game::coords(me);
     float best = -1.f, hd = game::heading(me);
@@ -192,7 +192,7 @@ bool enter() {
     g_on = true;
     own::hold(true);  // the keeper of the packs' pieces: nothing in here counts as put on
     g_applyAt = util::now() + 0.1;
-    util::log("fitting: open for %s (%zu kinds, %.1f m clear in front)", who == 'M' ? "Jason" : "Lucia", g_kinds.size(), best);
+    util::log("fitting: open for %s (%zu kinds, %.1f m clear in front)", who == 'M' ? "杰森" : "露西亚", g_kinds.size(), best);
     return true;
 }
 void leave(const char* why) {
@@ -208,7 +208,7 @@ void leave(const char* why) {
     const std::vector<uint32_t> keep = g_bought;
     // however the job ends, the mod looks after your clothes again
     const std::shared_ptr<void> held(nullptr, [](void*) { g_shown = 0, own::hold(false); });
-    jobs::post("Your own clothes", [keep, who, held] {
+    jobs::post("换回自己的衣服", [keep, who, held] {
         const Ped now = game::me();
         if (!(now == who) || !game::exists(now)) {  // someone else now: the game dresses the one you left when you're back
             return util::log("fitting: you're someone else now: nobody is dressed");
@@ -237,7 +237,7 @@ void press(int vk) {
     }
     if (vk == 'V' || vk == VK_GAMEPAD_RIGHT_THUMBSTICK_BUTTON) {
         const int n = int(k.designs[size_t(g_design)].looks.size());
-        if (n < 2) return say("It comes in one color");
+        if (n < 2) return say("只有一种颜色");
         g_look = (g_look + 1) % n;
         return moved();
     }
@@ -245,9 +245,9 @@ void press(int vk) {
     if ((vk == VK_RETURN || vk == VK_GAMEPAD_A) && p) {
         if (owns(p->id) || std::count(g_bought.begin(), g_bought.end(), p->id)) {  // yours: it stays on when you leave
             if (!std::count(g_bought.begin(), g_bought.end(), p->id)) g_bought.push_back(p->id);
-            return say(p->name + " stays on when you leave");
+            return say(p->name + " 离开后仍会穿着");
         }
-        if (g_shown != p->id) return say(g_wont == p->id ? "That one won't go on you here" : "One moment: it's going on");
+        if (g_shown != p->id) return say(g_wont == p->id ? "这件在你身上穿不上" : "稍等：正在给你穿上");
         const std::string no = homes::cantAfford(p->price);
         if (!no.empty()) return say(no);
         if (!g_confirm) { g_confirm = true, g_confirmAt = util::now(); return; }
@@ -270,12 +270,12 @@ void draw() {
     drawRect(0.27f, 0.735f, 0.46f, 0.112f, 0x000000B4);
     drawText(util::fmt("%s      %d / %d", k.name.c_str(), g_design + 1, int(k.designs.size())).c_str(), 0.5f, 0.742f, 0.015f, 0xFFFFFFB0, 1);
     drawText(d.name.c_str(), 0.5f, 0.763f, 0.024f, 0xFFFFFFFF, 1);
-    const std::string colour = p->colour.empty() ? std::string() : p->colour + (d.looks.size() > 1 ? util::fmt("  (%d of %d)", g_look + 1, int(d.looks.size())) : std::string()) + "      ";
-    drawText((colour + (yours ? "Yours" : homes::moneyText(p->price))).c_str(), 0.5f, 0.795f, 0.018f, yours ? 0x9CC8F2FF : 0x9CF29CFF, 1);
+    const std::string colour = p->colour.empty() ? std::string() : p->colour + (d.looks.size() > 1 ? util::fmt("  （%d / %d）", g_look + 1, int(d.looks.size())) : std::string()) + "      ";
+    drawText((colour + (yours ? "已有" : homes::moneyText(p->price))).c_str(), 0.5f, 0.795f, 0.018f, yours ? 0x9CC8F2FF : 0x9CF29CFF, 1);
     const auto K = [](const char* pad, const char* kb) { return homes::keyFor(pad, kb); };
-    const std::string line = g_confirm ? K("A", "Enter") + ": buy it for " + homes::moneyText(p->price) + "      " + K("B", "R") + ": no"
-                                       : K("A", "Enter") + (yours ? ": keep it on" : ": buy") + "      " + K("D-pad", "Arrows") + ": next piece, next kind      " +
-                                             (d.looks.size() > 1 ? K("R3", "V") + ": color      " : "") + K("Right stick", "Mouse") + ": turn      " + K("B", "R") + ": leave";
+    const std::string line = g_confirm ? K("A", "Enter") + "：花 " + homes::moneyText(p->price) + "      " + K("B", "R") + "：不要"
+                                       : K("A", "Enter") + (yours ? "：继续穿着" : "：购买") + "      " + K("D-pad", "Arrows") + "：下一件 / 下一类      " +
+                                             (d.looks.size() > 1 ? K("R3", "V") + "：换颜色      " : "") + K("Right stick", "Mouse") + "：旋转视角      " + K("B", "R") + "：离开";
     drawText(line.c_str(), 0.5f, 0.824f, 0.015f, g_confirm ? 0xFFE08CFF : 0xFFFFFFD0, 1);
     if (!g_msg.empty() && util::now() - g_msgAt < 3.0) {
         drawRect(0.30f, 0.08f, 0.40f, 0.04f, 0x000000A0);
@@ -286,15 +286,15 @@ void draw() {
 
 bool on() { return g_on; }
 std::string ask(uint32_t id) {
-    if (g_on) return "You're in the fitting room already";
+    if (g_on) return "你已经在试衣间里了";
     g_want = id, g_wantAt = util::now();
-    return "Put the phone away to try it on";
+    return "收起手机开始试穿";
 }
 void drop() { g_want = 0; }
 void bought(uint32_t id) {  // clothes.cpp: paid for and filed
     if (!g_on) return;
     g_bought.push_back(id);
-    say("It's yours, and it stays on");
+    say("归你了，会一直穿着");
 }
 bool key(DWORD k, BOOL wasDown, BOOL isUp) {
     const bool was = k < 256 ? g_down[k] : wasDown != FALSE;
@@ -314,7 +314,7 @@ bool frame(double now) {
         if (now - g_wantAt > 60.0) { g_want = 0; return false; }
         if (PED::IS_PED_RUNNING_MOBILE_PHONE_TASK(game::me(), FALSE)) {
             drawRect(0.30f, 0.08f, 0.40f, 0.04f, 0x000000A0);
-            drawText(("Put the phone away (" + homes::keyFor("B", "R") + ") to try it on").c_str(), 0.5f, 0.088f, 0.018f, 0xFFFFFFFF, 1);
+            drawText(("收起手机（" + homes::keyFor("B", "R") + "）开始试穿").c_str(), 0.5f, 0.088f, 0.018f, 0xFFFFFFFF, 1);
             return false;
         }
         if (!enter()) return false;

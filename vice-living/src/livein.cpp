@@ -45,7 +45,7 @@ engine::Handle H(const Entity& e) { return engine::Handle{e.a, e.b}; }
 float flat(const Vector3& a, const Vector3& b) { return std::hypot(a.x - b.x, a.y - b.y); }
 bool busy(const Ped& e) { return TASK::PED_HAS_USE_SCENARIO_TASK(e) != FALSE; }
 void load() { if (!g_loaded) g_loaded = true, g_ini.load(util::dataDir() + L"livein.ini"); }
-void save() { g_ini.save(util::dataDir() + L"livein.ini", "# Vice Living: where the one you aren't playing lives\n"); }
+void save() { g_ini.save(util::dataDir() + L"livein.ini", "# Vice Living：你没在操作的那个角色住在哪里\n"); }
 int64_t minutes() { return int64_t(economy::dateNumber()) * 1440 + CLOCK::GET_CLOCK_HOURS() * 60 + CLOCK::GET_CLOCK_MINUTES(); }
 char lead() { const uint64_t m = game::modelOf(game::basePed()); return m == kJasonModel ? 'M' : m == kLuciaModel ? 'F' : 0; }
 bool waiting() { const int64_t left = int64_t(atoll(g_ini.get("meet", "0").c_str())) - minutes(); return left > 0 && left <= kStay; }
@@ -59,11 +59,11 @@ Plan planNow() {
 }
 const char* planText(Plan p) {
     switch (p) {
-    case Plan::Sleep: return "asleep";
-    case Plan::Kitchen: return "in the kitchen";
-    case Plan::Out: return "out until 17:00";
-    case Plan::Sofa: return "relaxing on the sofa";
-    default: return "at home";
+    case Plan::Sleep: return "睡觉中";
+    case Plan::Kitchen: return "在厨房";
+    case Plan::Out: return "外出，17:00 回来";
+    case Plan::Sofa: return "在沙发上休息";
+    default: return "在家";
     }
 }
 // what they do in each part of the day, tried in turn until one plays
@@ -131,7 +131,7 @@ void dress(const Ped& e, char who) {
         std::string why;
         if (wardrobe::load(real, &c, &why, who == 'M' ? 1 : 0)) for (const wardrobe::Owned& o : c.items) if (o.worn) want.push_back(o.item);
     }
-    if (want.empty()) return util::log("livein: what %s wears couldn't be read: they come as they are", who == 'M' ? "Jason" : "Lucia");
+    if (want.empty()) return util::log("livein: what %s wears couldn't be read: they come as they are", who == 'M' ? "杰森" : "露西亚");
     int on = 0;
     for (uint32_t id : want) if (wardrobe::isOnNow(e, id) || wardrobe::wearOnNow(e, id)) ++on;
     v.clear();
@@ -165,7 +165,7 @@ void make(double now, bool walkIn) {
     const std::string id = home();
     const char who = lead() == 'M' ? 'F' : 'M';
     const Plan plan = planNow();
-    const bool posted = jobs::post("someone's home", [=, making = making] {
+    const bool posted = jobs::post("有人在家", [=, making = making] {
         g_retry = util::now() + 30;  // (stopped halfway: not again at once)
         std::vector<Spot> places = homes::liveSpots(id);
         // Fresh from a trip the furniture is still coming in: nothing to sit on or sleep in was found then, and they danced the
@@ -235,7 +235,7 @@ void backHome(double now) {
     g_here = home(), g_p.went = false, g_p.plan = Plan::Out;
     step(Busy, now), g_p.until = now + 1;
     const auto making = parts::held(g_making);
-    jobs::post("someone's home", [making] { const auto v = homes::liveSpots(home()); if (!v.empty()) g_places = v; });
+    jobs::post("有人在家", [making] { const auto v = homes::liveSpots(home()); if (!v.empty()) g_places = v; });
     util::log("livein: home again, with you");
 }
 void tend(double now) {
@@ -309,8 +309,8 @@ void tend(double now) {
         const Vehicle v = game::vehicle();
         const Vector3 p = game::coords(g.e), m = game::coords(me);
         if (flat(p, m) > 150.f) {  // lost you: they make their own way
-            util::notify("%s went home", name().c_str());
-            return remove("lost you on the way: home by themselves");
+            util::notify("%s 回家了", name().c_str());
+            return remove("路上跟丢了：自己回家了");
         }
         if (now < g.until) return;
         g.until = now + 1.5;
@@ -332,14 +332,14 @@ void tend(double now) {
             return;
         }
         if (now < g.until && flat(game::coords(g.e), door) > 0.9f) return;
-        return remove("out for the day");
+        return remove("外出一天");
     }
     }
 }
 }  // namespace
 
 std::string home() { load(); return g_ini.get("home", ""); }
-std::string name() { return lead() == 'F' ? "Jason" : "Lucia"; }
+std::string name() { return lead() == 'F' ? "杰森" : "露西亚"; }
 bool isThem(const Entity& e) {
     if (game::exists(g_p.e) && g_p.e == e) return true;
     if (!g_making) return false;  // only just being made: not on the books yet
@@ -348,42 +348,42 @@ bool isThem(const Entity& e) {
 }
 std::string moveIn(const std::string& id, const std::string& label) {
     load();
-    if (home() == id) return name() + " lives there already";
+    if (home() == id) return name() + "已经住在那里了";
     if (!g_here.empty()) remove("moving");
     g_ini.set("home", id), save();
     util::log("livein: %s moves into %s", name().c_str(), id.c_str());
     phone::touch();
-    return name() + " lives at " + label + " now";
+    return name() + " 住在 " + label + " 了";
 }
 std::string moveOut() {
     load();
-    if (home().empty()) return "Nobody lives with you";
+    if (home().empty()) return "没有人和你同住";
     remove("moved out");
     g_ini.set("home", ""), g_ini.set("meet", "0"), save();
     phone::touch();
-    return name() + " moved out";
+    return name() + " 搬走了";
 }
 void forget(const std::string& id) { if (home() == id) moveOut(); }  // the home was sold or rented out
 std::string meet(const std::string& label) {
     load();
-    if (home().empty()) return "Nobody lives with you";
+    if (home().empty()) return "没有人和你同住";
     g_ini.set("meet", std::to_string(minutes() + kStay)), save();
     util::log("livein: meet up at %s", home().c_str());
     phone::touch();
-    return name() + " waits for you at " + label;
+    return name() + " 在等你：" + label;
 }
 std::string line() {  // for the phone: what they're up to
     if (home().empty()) return "";
-    if (g_p.step == Following && game::exists(g_p.e)) return "with you";
-    if (waiting()) return "waiting for you";
+    if (g_p.step == Following && game::exists(g_p.e)) return "和你在一起";
+    if (waiting()) return "在等你";
     return planText(planNow());
 }
 bool spot(Vector3* at, std::string* tap, std::string* hold) {
     if (!game::exists(g_p.e) || g_p.step == Leaving || PED::IS_PED_IN_ANY_VEHICLE(g_p.e, FALSE, FALSE, FALSE)) return false;
     *at = game::coords(g_p.e);
     const bool asleep = g_p.plan == Plan::Sleep && g_p.step == Busy && g_p.spot.kind == Kind::Bed;
-    *tap = asleep ? "Wake up" : g_p.step == Following ? "" : "Hang out";
-    *hold = asleep ? "" : g_p.step == Following ? (homes::stillAt(home()) ? "Stay here" : "Go home") : "Come with me";
+    *tap = asleep ? "叫醒" : g_p.step == Following ? "" : "待一会儿";
+    *hold = asleep ? "" : g_p.step == Following ? (homes::stillAt(home()) ? "留在这里" : "回家") : "跟我走";
     return true;
 }
 bool sitsAt(Vector3* at) {
@@ -397,21 +397,21 @@ void use(bool hold) {
     const Ped me = game::me();
     if (hold) {
         if (g_p.step == Following) {
-            if (homes::stillAt(home())) { backHome(now); return util::notify("%s stays here", name().c_str()); }
-            util::notify("%s heads home", name().c_str());
-            return remove("sent home");
+            if (homes::stillAt(home())) { backHome(now); return util::notify("%s 留在这里", name().c_str()); }
+            util::notify("%s 回家了", name().c_str());
+            return remove("被送回家了");
         }
         TASK::CLEAR_PED_TASKS(g_p.e, TRUE, FALSE);
         step(Following, now), g_p.until = now + 1.5, g_p.went = false;
         util::log("livein: comes along");
-        return util::notify("%s comes with you", name().c_str());
+        return util::notify("%s 跟你一起走", name().c_str());
     }
     if (g_p.step == Following) return;
     if (g_p.plan == Plan::Sleep && g_p.spot.kind == Kind::Bed) {  // up they get, for an hour of the game's
         g_ini.set("meet", std::to_string(minutes() + 60)), save();
-        return util::notify("%s: \"Mmh... I'm up, I'm up.\"", name().c_str());
+        return util::notify("%s：“嗯……我起了，我起了。”", name().c_str());
     }
-    static const char* const kAwake[] = {"Good to have you home.", "I was just thinking about you.", "You look like you could use a break.", "We should throw a party in here sometime.", "This place is starting to feel like ours."};
+    static const char* const kAwake[] = {"回来啦。", "正想着你呢。", "你看起来该歇歇了。", "改天我们该在这儿办个派对。", "这里越来越有家的感觉了。"};
     if (g_p.spot.kind == Kind::Floor || g_p.spot.kind == Kind::Kitchen) {
         TASK::CLEAR_PED_TASKS(g_p.e, TRUE, FALSE);
         TASK::TASK_TURN_PED_TO_FACE_ENTITY(g_p.e, me, 4000, 0.f, 0.f, 0.f);
@@ -433,7 +433,7 @@ void tick(double now) {
                      !homes::gamePartnerHere();
     if (!can) { if (there) remove("the story, or the game's own partner"); g_since = 0; return; }
     if (there && ENTITY::IS_ENTITY_DEAD(g_p.e)) {
-        util::notify("%s is hurt and went to the hospital", name().c_str());
+        util::notify("%s 受伤了，被送去了医院", name().c_str());
         remove("hurt");
         g_retry = now + 600;
         return;
@@ -476,7 +476,7 @@ std::string lab(const std::string& sub, const std::string& arg) {
         if (!s || !game::exists(g_p.e)) return "nobody, or no seat";
         const Spot at = *s;
         step(Busy, util::now()), g_p.until = util::now() + 60, g_p.spot = at;
-        jobs::post("sit test", [at, mode, sc] {
+        jobs::post("坐姿测试", [at, mode, sc] {
             const Ped e = g_p.e;
             if (mode & 1) TASK::CLEAR_PED_TASKS_IMMEDIATELY(e, FALSE, TRUE); else TASK::CLEAR_PED_TASKS(e, TRUE, FALSE);
             WAIT(150);
@@ -488,7 +488,7 @@ std::string lab(const std::string& sub, const std::string& arg) {
                 util::log("livein: sit test %d: %.2f %.2f %.2f, %.2f m from the seat (%.2f %.2f %.2f), %s", mode, p.x, p.y, p.z, flat(p, at.at), at.at.x, at.at.y, at.at.z, busy(e) ? "busy" : "idle");
             }
         });
-        return "sitting them down";
+        return "让其坐下";
     }
     const Vector3 p = game::exists(g_p.e) ? game::coords(g_p.e) : Vector3{};
     return util::fmt("lives at '%s', %s, plan %d, step %d, here %d at %.2f %.2f %.2f, doing %d", home().c_str(), line().c_str(), int(planNow()), int(g_p.step), game::exists(g_p.e) ? 1 : 0, p.x, p.y, p.z, g_p.doing);

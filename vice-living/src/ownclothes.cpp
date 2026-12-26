@@ -531,7 +531,7 @@ void keepYours() {
         for (const On& p : g_lead[i].on) w += util::fmt("%s%08X:%08X:%08X", w.empty() ? "" : ",", p.id, p.cat, p.under);
         ini.set(i ? "lucia.owned" : "jason.owned", o), ini.set(i ? "lucia.on" : "jason.on", w);
     }
-    ini.save(util::dataDir() + L"clothes-own.ini", "# Vice Living: the clothes packs' pieces each lead owns, and wears (piece:category:the piece under it)\n");
+    ini.save(util::dataDir() + L"clothes-own.ini", "# Vice Living：两位主角各自拥有和穿着的服饰包单品（单品:分类:它下面的那件）\n");
 }
 const Recipe* recipe(uint32_t id) {
     for (const Recipe& r : g_recipes) if (r.id == id) return &r;
@@ -552,7 +552,7 @@ void nowOn(char who, uint32_t id, const std::vector<metaped::Worn>& was, const s
     keepYours();
 }
 void putOn(std::vector<uint32_t> ids, bool say) {  // posts the job
-    jobs::post("Dressing", [ids, say, mark = parts::counted(g_dressing)] {
+    jobs::post("换衣服", [ids, say, mark = parts::counted(g_dressing)] {
         const char who = playing();
         for (uint32_t id : ids) {
             const Recipe* r = recipe(id);
@@ -565,7 +565,7 @@ void putOn(std::vector<uint32_t> ids, bool say) {  // posts the job
             const bool on = ok && std::any_of(is.begin(), is.end(), [id](const metaped::Worn& p) { return p.item == id; });
             util::log("own clothes: %s %s", r->name.c_str(), on ? "is on" : "didn't go on");
             if (on) nowOn(who, id, was, is);
-            if (say) util::notify(on ? "%s: on" : "%s didn't go on just now: try again in a moment", r->name.c_str());
+            if (say) util::notify(on ? "%s：已穿上" : "%s 刚才没穿上：稍后再试", r->name.c_str());
         }
     });
 }
@@ -635,7 +635,7 @@ void gain(uint32_t id) { const Recipe* r = recipe(id); if (r && !owns(id)) lead(
 void wear(uint32_t id) { putOn({id}, true); }
 void hold(bool on) { on ? ++g_dressing : --g_dressing; }
 void takeOff(uint32_t id) {
-    jobs::post("Dressing", [id, mark = parts::counted(g_dressing)] {
+    jobs::post("换衣服", [id, mark = parts::counted(g_dressing)] {
         const Recipe* r = recipe(id);
         if (r && playing() == r->who) {
             uint32_t under = 0;
@@ -646,7 +646,7 @@ void takeOff(uint32_t id) {
             const Ped me = game::me();
             const bool ok = under && !isOwn(under) ? wardrobe::wearOnNow(me, under) : wardrobe::takeOffNow(me, id);
             util::log("own clothes: %s off, %08X back: %s", r->name.c_str(), under, ok ? "done" : "not done");
-            util::notify(ok ? "%s: off" : "%s didn't come off just now", r->name.c_str());
+            util::notify(ok ? "%s：已脱下" : "%s 刚才没脱下来", r->name.c_str());
         }
     });
 }
@@ -694,7 +694,7 @@ void tick(double now) {
     if (!listsThere()) return;
     const int n = guarded(addAll);
     if (n < 0) {
-        g_faulted = true, g_why = "the game's lists weren't as expected";
+        g_faulted = true, g_why = "游戏里的衣物列表和预期的不一样";
         return util::log("own clothes: %s: switched off until the next start", g_why.c_str());
     }
     for (const Recipe& r : g_recipes) if (r.in) wardrobe::addPiece(r.id, r.copy, r.who == 'M', r.name, r.group);
