@@ -14,6 +14,7 @@
 // "take" is all or nothing: the bank refuses it (ok false) when the account holds less. Money is only booked by the
 // bank: Vice Living moves the game's own money (cash, BuckMe) itself, as before.
 #include "kerosene.h"
+#include "lang.h"
 #include <psapi.h>
 #include <deque>
 
@@ -176,7 +177,7 @@ Reply waitFor(int id, double secs) {
     }
     g_replies.erase(id);
     Reply r;
-    r.error = "银行没有回应";
+    r.error = "the bank didn't answer";
     return r;
 }
 }  // namespace
@@ -189,17 +190,18 @@ bool send(const char* name, const std::string& json) { return emit(name, json); 
 // message, or "" for a plain notification with `plain`); without the phone, `plain` in the corner of the screen.
 // `first`: ahead of the ones still waiting.
 void tell(const std::string& from, const std::string& plain, const std::string& text, bool first) {
-    const std::string body = text.empty() ? plain : text;
+    const std::string body = lang::show(text.empty() ? plain : text);
     if (!g_notesOn || body.size() > 240 || g_notes.size() >= 8) {  // (what a message on the phone holds)
         util::notify("%s", plain.c_str());
         return;
     }
     util::log("phone note from %s: %s", from.c_str(), body.c_str());
-    Note note{"{\"from\":\"" + esc(from) + "\",\"body\":\"" + esc(body) + "\",\"plain\":\"" + esc(plain) + "\",\"sms\":" + (text.empty() ? "false" : "true") + ",\"app\":\"" +
-                                (from == "Vice Living" ? "" : from.rfind("Tenants, ", 0) == 0 || from.rfind("前台，", 0) == 0 ? "realestate" : "biz") + "\"}", plain};  // (app: whose tile gets a dot)
+    Note note{"{\"from\":\"" + esc(lang::show(from)) + "\",\"body\":\"" + esc(body) + "\",\"plain\":\"" + esc(lang::show(plain)) + "\",\"sms\":" + (text.empty() ? "false" : "true") + ",\"app\":\"" +
+                                (from == "Vice Living" ? "" : from.rfind("Tenants, ", 0) == 0 || from.rfind("Front desk, ", 0) == 0 ? "realestate" : "biz") + "\"}", plain};  // (app: whose tile gets a dot)
     if (first) g_notes.push_front(std::move(note));
     else g_notes.push_back(std::move(note));
 }
+bool phoneHere() { return g_notesOn; }  // the phone's script is there and answers (welcome.cpp)
 int64_t balance() { return g_linked ? g_balance : -1; }
 std::string who() { return g_who; }
 bool allIncome() { g_loaded = false, load(); return util::lower(g_ini.get("income", "buckme")) == "bank"; }  // read again: edited by hand
@@ -291,12 +293,12 @@ void tick(double now) {
 // Worker fiber. The amount taken from the account: `amount`, or 0 when the bank refused or didn't answer.
 int64_t take(int64_t amount, const std::string& note, std::string* why) {
     if (amount <= 0) return 0;
-    if (!g_linked) { if (why) *why = "未连接银行账户"; return 0; }
+    if (!g_linked) { if (why) *why = "no bank"; return 0; }
     const int id = request("take", amount, note);
-    if (!id) { if (why) *why = "无法连接银行"; return 0; }
+    if (!id) { if (why) *why = "the bank couldn't be reached"; return 0; }
     const Reply r = waitFor(id, 4.0);
     if (r.balance >= 0) g_balance = r.balance;
-    if (!r.ok) { if (why) *why = r.error.empty() ? "银行拒绝了扣款" : r.error; return 0; }
+    if (!r.ok) { if (why) *why = r.error.empty() ? "the bank refused" : r.error; return 0; }
     util::log("bank: took %lld for \"%s\", the account holds %lld", (long long)r.amount, note.c_str(), (long long)r.balance);
     return r.amount == amount ? amount : 0;
 }

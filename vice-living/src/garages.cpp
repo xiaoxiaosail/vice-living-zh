@@ -10,9 +10,11 @@
 //    gone. Drive in and stop: E parks it there. On foot, E takes a car out inside the garage, facing the open door.
 // State: garages.ini (own.<id>=1, paid.<id>, door.<id>=x,y,z,heading). The cars: garage.txt's tenth column.
 #include "kerosene.h"
+#include "lang.h"
 #include "parts.h"
 #include "labels.h"
 #include "doors.h"
+#include "bar.h"
 #include <map>
 
 #include <algorithm>
@@ -250,7 +252,7 @@ void updateBlips() {
             g.blip = engine::blips::addAt(toVec3(centre(g)), util::joaat(mine ? "blip_style_safehouse" : "blip_style_store"));
             engine::blips::setIcon(g.blip, labels::garage());
             if (!mine) engine::blips::setScale(g.blip, 0.7f);
-            labels::nameBlip(g.blip, "garage_" + g.id, mine ? g.label : "待售：" + g.label, !mine);
+            labels::nameBlip(g.blip, "garage_" + g.id, mine ? g.label : "For sale: " + g.label, !mine);
         }
     }
 }
@@ -268,35 +270,35 @@ int64_t sellsFor(const Garage& g) {
 void buy(int i) {
     if (i < 0) return;
     const Garage g = g_all[size_t(i)];
-    if (owned(g)) return util::notify("%s 已经是你的了", i18n::tr(g.label).c_str());
-    if (!g.home.empty()) return util::notify("%s 属于 %s：请在“房产”应用中买下那处住宅", i18n::tr(g.label).c_str(), i18n::tr(homes::homeLabel(g.home)).c_str());
+    if (owned(g)) return util::notify("%s is yours already", g.label.c_str());
+    if (!g.home.empty()) return util::notify("%s comes with %s: buy the home in Real Estate", g.label.c_str(), homes::homeLabel(g.home).c_str());
     jobs::post("Buying a garage", [g] {
         if (owned(g)) return;  // Buy pressed twice: the first one bought it
         std::string how;
-        if (!homes::charge(g.price, &how)) return util::notify("无法购买 %s：%s", i18n::tr(g.label).c_str(), how.c_str());
+        if (!homes::charge(g.price, &how)) return util::notify("Can't buy %s: %s", g.label.c_str(), how.c_str());
         g_ini.seti("own." + g.id, 1);
         g_ini.set("paid." + g.id, std::to_string(g.price));
         saveIni();
-        util::notify("已买下 %s：%s（%s），%d 个车位：把车开到车库门口即可停放。", i18n::tr(g.label).c_str(), homes::moneyText(g.price).c_str(),
-                     how.c_str(), g.spaces);
+        util::notify("You bought %s for %s (%s). %d space%s: drive up to its door to park.", g.label.c_str(), homes::moneyText(g.price).c_str(),
+                     how.c_str(), g.spaces, g.spaces == 1 ? "" : "s");
     });
 }
 void sell(int i) {
     if (i < 0) return;
     Garage& g = g_all[size_t(i)];
-    if (!owned(g)) return util::notify("%s 不是你的", i18n::tr(g.label).c_str());
+    if (!owned(g)) return util::notify("%s isn't yours", g.label.c_str());
     if (!g.home.empty() && homes::ownsHome(g.home))
-        return util::notify("%s 属于 %s：随住宅一并出售", i18n::tr(g.label).c_str(), i18n::tr(homes::homeLabel(g.home)).c_str());
-    if (garage::keptIn(g.id, nullptr) > 0) return util::notify("请先把车从 %s 里取出来", i18n::tr(g.label).c_str());
+        return util::notify("%s goes with %s: it's sold with the home", g.label.c_str(), homes::homeLabel(g.home).c_str());
+    if (garage::keptIn(g.id, nullptr) > 0) return util::notify("Take your cars out of %s first", g.label.c_str());
     const int64_t back = g_ini.geti("test." + g.id, 0) == 1 ? 0 : sellsFor(g);
     for (const char* k : {"own.", "paid.", "test."}) g_ini.set(std::string(k) + g.id, "");
     saveIni();
     if (g.blip) engine::blips::remove(g.blip);
     const auto pay = [label = g.label, back] {  // waits for the wallet, so not on the phone's own thread
         const std::string where = homes::payBack(back);
-        util::notify("已出售 %s：%s 退回%s", label.c_str(), homes::moneyText(back).c_str(), where.c_str());
+        util::notify("Sold %s: %s back %s", label.c_str(), homes::moneyText(back).c_str(), where.c_str());
     };
-    if (!jobs::post("出售车库", pay)) pay();
+    if (!jobs::post("Selling a garage", pay)) pay();
 }
 // Next to it, then the door (found now if it isn't known yet). Never onto its roof.
 Vector3 offFrom(const Garage& g, int k) {  // 25 m off it: k 0 north, 1 east, 2 south, 3 west
@@ -306,8 +308,8 @@ Vector3 offFrom(const Garage& g, int k) {  // 25 m off it: k 0 north, 1 east, 2 
 }
 void goTo(int i) {
     if (i < 0) return;
-    if (PLAYER::GET_PLAYER_WANTED_LEVEL(game::me()) > 0) return util::notify("先摆脱警察");
-    if (teleport::busy()) return util::notify("还在传送中");
+    if (PLAYER::GET_PLAYER_WANTED_LEVEL(game::me()) > 0) return util::notify("Lose the police first");
+    if (teleport::busy()) return util::notify("Still teleporting");
     const Garage g = g_all[size_t(i)];
     jobs::post("Going to a garage", [g] {
         Vector3 spot; float hd;
@@ -328,7 +330,7 @@ void goTo(int i) {
             // 25 m off it, north first; another side when the ground there doesn't load (a mansion's roof, the sea)
             for (int k = 0; k < 4 && !ok; ++k) { r.to = offFrom(g, k); ok = teleport::land(r).ok; }
         }
-        if (!ok) return util::notify("无法到达 %s", i18n::tr(g.label).c_str());
+        if (!ok) return util::notify("Couldn't get to %s", g.label.c_str());
         if (!known) {
             WAIT(1500);  // its collision
             if (findDoor(g, &spot, &hd)) {
@@ -340,7 +342,7 @@ void goTo(int i) {
             }
             util::log("garages: door of %s: %s", g.label.c_str(), g_lastFind.c_str());
         }
-        util::notify("已到达 %s", i18n::tr(g.label).c_str());
+        util::notify("At %s", g.label.c_str());
     });
 }
 
@@ -379,7 +381,7 @@ void takeOut(const Here h, int car) {
         }
         const bool ok = garage::takeOut(car, game::vec(at.x, at.y, at.z + 0.3f), h.heading);
         util::log("garages: take out of %s: %s", g.label.c_str(), ok ? "done" : "failed");
-        if (!ok) util::notify("无法取出：请重试");
+        if (!ok) util::notify("Couldn't take it out: try again");
     });
 }
 
@@ -394,6 +396,19 @@ std::string yoursWithin(const Vector3& p, float r) {
         if (d < r && owned(g)) r = d, label = g.label;
     }
     return label;
+}
+
+// On the way out of a garage door (its first 8 m), anybody's: nothing of ours is put there
+bool onDrive(const Vector3& p) {
+    if (!g_loaded) load();
+    for (const Garage& g : g_all) {
+        Vector3 spot; float hd;
+        if (game::dist(p, g.origin) > 40.f || !doorOf(g, &spot, &hd)) continue;
+        const float dx = p.x - spot.x, dy = p.y - spot.y, ox = -std::sin(hd), oy = std::cos(hd);
+        const float out = dx * ox + dy * oy, side = std::fabs(dx * oy - dy * ox);
+        if (side < 2.4f && std::fabs(out) < 6.f) return true;
+    }
+    return false;
 }
 
 // Your garages' markers, as biz::mapMarks
@@ -454,26 +469,24 @@ bool frame(double now) {
     std::string tap, hold;
     switch (g_here.what) {
         case Offer::Park:
-            tap = util::fmt("停进 %s（已用 %d / %d 个车位）", i18n::tr(g.label).c_str(), int(g_here.cars.size()), g.spaces);
-            if (lifted(g)) tap += "，或直接开进去";
+            tap = util::fmt("Park in %s  (%d of %d spaces used)", g.label.c_str(), int(g_here.cars.size()), g.spaces);
+            if (lifted(g)) tap += ",  or drive in";
             break;
-        case Offer::ParkInside: tap = util::fmt("停在这里（已用 %d / %d 个车位）", int(g_here.cars.size()), g.spaces); break;
-        case Offer::Full: tap = util::fmt("%s 已满（%d 个车位）", i18n::tr(g.label).c_str(), g.spaces); break;
-        case Offer::Empty: tap = util::fmt("%s：空的。把车开到车库门口即可停放", i18n::tr(g.label).c_str()); break;
+        case Offer::ParkInside: tap = util::fmt("Park it here  (%d of %d spaces used)", int(g_here.cars.size()), g.spaces); break;
+        case Offer::Full: tap = util::fmt("%s is full (%d spaces)", g.label.c_str(), g.spaces); break;
+        case Offer::Empty: tap = util::fmt("%s: empty. Drive a car up to its door to park it", g.label.c_str()); break;
         case Offer::TakeOut: {
             if (g_pick >= int(g_here.cars.size())) g_pick = 0;
-            tap = "取出 " + garage::carName(g_here.cars[size_t(g_pick)]);
-            if (g_here.cars.size() > 1) hold = util::fmt("下一辆车（%d / %d）", g_pick + 1, int(g_here.cars.size()));
+            tap = "Take out " + garage::carName(g_here.cars[size_t(g_pick)]);
+            if (g_here.cars.size() > 1) hold = util::fmt("Next car (%d of %d)", g_pick + 1, int(g_here.cars.size()));
             break;
         }
         default: return false;
     }
     const bool acts = g_here.what == Offer::Park || g_here.what == Offer::ParkInside || g_here.what == Offer::TakeOut;
     std::string line = acts ? homes::useKey() + ":  " + tap : tap;
-    if (!hold.empty()) line += "      按住 " + homes::useKey() + "：" + hold;
-    const float w = std::clamp(float(line.size()) * 0.0056f + 0.04f, 0.50f, 0.96f);  // as wide as the line
-    drawRect(0.5f - w / 2, 0.76f, w, 0.045f, 0x000000A0);
-    drawText(line.c_str(), 0.5f, 0.769f, 0.022f, 0xFFFFFFFF, 1);
+    if (!hold.empty()) line += "      Hold " + homes::useKey() + ":  " + hold;
+    bar::line(line, 0.76f, 0.022f, 0.045f, 0.50f);
     return true;
 }
 void use(bool tap, bool hold) {
@@ -565,7 +578,8 @@ void homeSold(const std::string& homeId) {
         if (g.home != homeId) continue;
         const int n = garage::releaseFrom(g.id);
         if (g.blip) engine::blips::remove(g.blip), g.blip = 0;
-        if (n) util::notify("原停在 %s 的 %d 辆车已回到你的车辆列表：可用“召回车辆”把车取回", i18n::tr(g.label).c_str(), n);
+        if (n) util::notify("%d car%s from %s %s back in your car list: Bring It Here fetches %s", n, n == 1 ? "" : "s", g.label.c_str(),
+                            n == 1 ? "is" : "are", n == 1 ? "it" : "them");
     }
 }
 
@@ -603,32 +617,32 @@ std::string phoneJson() {
         std::string names;
         for (size_t k = 0; k < cars.size(); ++k) names += (k ? "," : "") + phone::js(garage::carName(cars[k]));
         s += util::fmt("%s{\"id\":%s,\"name\":%s,\"area\":%s,\"region\":%s,\"spaces\":%d,\"price\":%lld,\"owned\":%s,\"sells\":%lld,",
-                       i ? "," : "", phone::js(g.id).c_str(), phone::js(i18n::tr(g.label)).c_str(), phone::js(i18n::name("category", g.district, g.district)).c_str(), phone::js(i18n::name("category", g.region, g.region)).c_str(),
+                       i ? "," : "", phone::js(g.id).c_str(), phone::js(g.label).c_str(), phone::js(g.district).c_str(), phone::js(g.region).c_str(),
                        g.spaces, (long long)g.price, mine ? "true" : "false", (long long)(mine && g.home.empty() ? sellsFor(g) : 0));
         if (g_ini.geti("map." + g.id, 0) == 1) s += "\"map\":true,";
-        s += "\"home\":" + phone::js(g.home) + ",\"with\":" + phone::js(g.home.empty() ? std::string() : i18n::tr(homes::homeLabel(g.home))) + ",\"cars\":[" + names + "]}";
+        s += "\"home\":" + phone::js(g.home) + ",\"with\":" + phone::js(g.home.empty() ? std::string() : homes::homeLabel(g.home)) + ",\"cars\":[" + names + "]}";
     }
     return s + "]";
 }
 std::string phoneAct(const std::string& act, const std::string& id) {
     if (!g_loaded) load();
     const int i = find(id);
-    if (i < 0) return "没有这间车库";
+    if (i < 0) return "No such garage";
     const std::string label = g_all[size_t(i)].label;
     if (act == "buy") {
         const std::string no = homes::cantAfford(g_all[size_t(i)].price);
         if (!no.empty()) return no;
         buy(i);
-        return "正在购买 " + i18n::tr(label);
+        return "Buying " + label;
     }
-    if (act == "go") { goTo(i); return "正在前往 " + i18n::tr(label); }
+    if (act == "go") { goTo(i); return "Going to " + label; }
     if (act == "map") {  // (v1.18, issue #9) this one on the map, or off it
         const bool on = g_ini.geti("map." + g_all[size_t(i)].id, 0) != 1;
         g_ini.seti("map." + g_all[size_t(i)].id, on ? 1 : 0), saveIni(), updateBlips();
-        return on ? labels::shown(label) : label + " 已从地图上移除";
+        return on ? labels::shown(label) : label + " is off the map";
     }
-    if (act == "sell") { sell(i); return "正在出售 " + i18n::tr(label); }
-    return "未知请求";
+    if (act == "sell") { sell(i); return "Selling " + label; }
+    return "Unknown request";
 }
 
 // dev commands: garages list | count | test ID | untest ID | door ID | find ID | go ID | here | use | hold

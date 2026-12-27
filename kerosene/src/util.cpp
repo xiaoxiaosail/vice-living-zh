@@ -33,6 +33,14 @@ bool memReadable(uint64_t p, size_t n) {
 #endif
     return true;
 }
+bool rightGame(uint32_t stamp, uint32_t size, bool* usualSize) {
+    const bool usual = size == 0x0B06D000u;  // 1.0.2.1 as it comes
+    if (usualSize) *usualSize = usual;
+    if (stamp != KEROSENE_GAME_BUILD || size < 0x0B06D000u) return false;
+    static bool said = false;
+    if (!usual && !said) said = true, log("game: build 1.0.2.1 in a runner's own program (image %08X, usually 0B06D000)", size);
+    return true;
+}
 
 std::string fmt(const char* f, ...) {
     char buf[1024];
@@ -54,6 +62,7 @@ void log(const char* f, ...) {
 }
 
 void (*g_onNotify)(const char* text) = nullptr;
+std::string (*g_show)(const char* text) = nullptr;
 void notify(const char* f, ...) {
     char buf[512];
     const std::string translated = i18n::tr(f ? f : "");
@@ -64,7 +73,7 @@ void notify(const char* f, ...) {
     logLine((std::string("[" KEROSENE_MOD_NAME "] ") + buf).c_str());
     if (g_onNotify) g_onNotify(buf);
     if (!ui::settings.cleanMode) {
-        showNotification(buf);
+        showNotification(g_show ? g_show(buf).c_str() : buf);
         wine::noteToast();
     }
 }
@@ -77,7 +86,7 @@ void toast(const char* f, ...) {
     va_start(ap, f);
     vsnprintf(buf, sizeof(buf), translated.c_str(), ap);
     va_end(ap);
-    showNotification(buf);
+    showNotification(g_show ? g_show(buf).c_str() : buf);
     wine::noteToast();
 }
 

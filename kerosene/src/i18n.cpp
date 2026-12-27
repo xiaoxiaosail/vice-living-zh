@@ -183,6 +183,12 @@ const char* plural(long long n) { return g_language == "en-US" && n != 1 ? "s" :
 // (French and German accents, Cyrillic, Turkish i -> \xC4\xB0), ASCII only for English and Chinese.
 std::string heading(std::string_view source) {
     std::string title = tr(source);
+    // Vice Living (v1.23 zh-CN): a menu title written in the mod's code can also be in its own language file
+    // (phone\app\lang\<code>.txt, util::g_show). That file's wording wins when it knows the title.
+    if (util::g_show) {
+        const std::string own = util::g_show(std::string(source).c_str());
+        if (own != std::string(source)) title = own;
+    }
 #ifdef _WIN32
     if (g_language != "en-US" && g_language != "zh-CN" && !title.empty()) {
         const std::wstring wide = util::toWide(title);

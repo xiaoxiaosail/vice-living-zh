@@ -3,18 +3,24 @@
 #include "kerosene.h"
 #include "src/face.h"
 #include "src/fitting.h"
+#include "src/getlook.h"
 #include "src/hidpads.h"
 #include "src/keys.h"
+#include "src/lang.h"
 #include "src/livein.h"
 #include "src/ownclothes.h"
 #include "src/parts.h"
+#include "src/salon.h"
 #include "src/story.h"
 
 HMODULE g_module = nullptr;
 namespace bank { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }
 namespace needs { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // needs.cpp: how Jason and Lucia are doing
+namespace trouble { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // trouble.cpp: trouble at your place
+namespace crew { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // crew.cpp: your staff in person
 namespace party { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // party.cpp: house parties
 namespace economy { std::string lab(const std::string& sub, const std::string& arg); }  // economy.cpp: prices, loans, the books
+namespace welcome { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // welcome.cpp: the first words
 namespace doors { std::string lab(const std::string& sub, const std::string& arg); }  // doors.cpp: the game's own doors
 namespace uiguard { void start(bool on); }  // uiguard.cpp: a hole in the game's own interface code, closed
 namespace backup { void daily(); }  // backup.cpp: a copy of your homes, cars and outfits, once a day
@@ -45,10 +51,10 @@ void commands() {
         auto at = [&](size_t i) { return i < w.size() ? w[i] : std::string(); };
         std::string rest;
         for (size_t i = 2; i < w.size(); ++i) rest += (rest.empty() ? "" : " ") + w[i];
-        const std::string r = at(0) == "phone" ? phone::lab(at(1), rest) : at(0) == "住宅" ? homes::lab(at(1), rest)
+        const std::string r = at(0) == "phone" ? phone::lab(at(1), rest) : at(0) == "homes" ? homes::lab(at(1), rest)
                             : at(0) == "garage" ? garage::lab(at(1), rest) : at(0) == "biz" ? biz::lab(at(1), rest)
-                            : at(0) == "fit" ? fitting::lab(at(1), rest) : at(0) == "live" ? livein::lab(at(1), rest) : at(0) == "part" ? parts::lab(at(1), rest) : at(0) == "face" ? face::lab(at(1), rest) : at(0) == "eco" ? economy::lab(at(1), rest) : at(0) == "story" ? story::lab(at(1), rest) : at(0) == "需求" ? needs::lab(at(1), rest) : at(0) == "party" ? party::lab(at(1), rest) : at(0) == "own" ? own::lab(at(1), rest) : at(0) == "clothes" ? clothes::lab(at(1), rest) : at(0) == "bank" ? bank::lab(at(1), rest) : at(0) == "车库" ? garages::lab(at(1), rest) : at(0) == "宠物" ? pets::lab(at(1), rest) : at(0) == "shop" ? modshop::lab(at(1), rest) : at(0) == "doors" ? doors::lab(at(1), rest)
-                            : "unknown command";
+                            : at(0) == "fit" ? fitting::lab(at(1), rest) : at(0) == "crew" ? crew::lab(at(1), rest) : at(0) == "trouble" ? trouble::lab(at(1), rest) : at(0) == "look" ? getlook::lab(at(1), rest) : at(0) == "live" ? livein::lab(at(1), rest) : at(0) == "part" ? parts::lab(at(1), rest) : at(0) == "face" ? face::lab(at(1), rest) : at(0) == "eco" ? economy::lab(at(1), rest) : at(0) == "story" ? story::lab(at(1), rest) : at(0) == "needs" ? needs::lab(at(1), rest) : at(0) == "party" ? party::lab(at(1), rest) : at(0) == "own" ? own::lab(at(1), rest) : at(0) == "clothes" ? clothes::lab(at(1), rest) : at(0) == "bank" ? bank::lab(at(1), rest) : at(0) == "garages" ? garages::lab(at(1), rest) : at(0) == "pets" ? pets::lab(at(1), rest) : at(0) == "shop" ? modshop::lab(at(1), rest) : at(0) == "doors" ? doors::lab(at(1), rest)
+                            : at(0) == "lang" ? lang::lab(at(1), rest) : at(0) == "welcome" ? welcome::lab(at(1), rest) : "unknown command";
         util::log("command %s: %s", line.c_str(), r.c_str());
     }
 }
@@ -57,7 +63,7 @@ void mainScript() {
     static bool started = false;
     if (started) return;
     started = true;
-// A reload lets this file go only when no thread of ours is left in it: end the controller reader first. (ViceHook
+    // A reload lets this file go only when no thread of ours is left in it: end the controller reader first. (ViceHook
     // 0.10 and later, and VISE's copy of it; without the call the reader ends by itself a few seconds later.)
     if (HMODULE vh = GetModuleHandleW(L"ViceHook.dll"))
         if (auto reg = reinterpret_cast<void (*)(HMODULE, void (*)())>(GetProcAddress(vh, "unloadHandlerRegister"))) reg(g_module, pads::stopAndWait);
@@ -68,7 +74,7 @@ void mainScript() {
         ini.load(util::dataDir() + L"homes.ini");
         uiguard::start(ini.geti("ui_guard", 1) == 1);
     }
-    i18n::load();  // runtime localisation: mods\ViceLiving\locales\<language>.ini (settings.ini: language=zh-CN)
+    lang::begin();
     models::load();
     homes::buildMenu();  // the features' own state; their pages aren't shown (the phone apps are)
     garage::buildMenu();
@@ -78,7 +84,7 @@ void mainScript() {
               homes::count(), homes::furnCount(), biz::placeCount(), garages::lab("count", "").c_str());
     for (int k = 0; k < 10; ++k) WAIT(0);  // the game deletes nothing for a script in its very first moment
     parts::clearMade();
-    parts::letGo("住宅", homes::letGo);
+    parts::letGo("homes", homes::letGo);
     double nextCmd = 0;
     for (;;) {
         const double now = util::now();
@@ -86,25 +92,29 @@ void mainScript() {
         parts::watchWorld(now);
         models::validateSome(40);
         // each on its own: a fault in one rests that one (parts.cpp). The names are what the player is told.
-        parts::run("传送", teleport::tick, now);
-        parts::run("住宅", homes::tick, now);
-        parts::run("钥匙", [](double) { keys::tick(); }, now);
-        parts::run("住宅", homes::frame, now);
-        parts::run("车辆", garage::tick, now);
-        parts::run("车辆", vtrackers::tick, now);  // take off what garage.cpp asked for (never called here before v1.21: #15)
-        parts::run("车辆", vnokey::tick, now);
-        parts::run("车库", garages::tick, now);
-        parts::run("产业", biz::tick, now);
-        parts::run("任务检查", story::tick, now);
-        parts::run("自创服饰", own::tick, now);
-        parts::run("自己的脸", face::tick, now);
-        parts::run("需求", needs::tick, now);
-        parts::run("派对", party::tick, now);
-        parts::run("同住伴侣", livein::tick, now);
-        parts::run("手机应用", phone::tick, now);
-        parts::run("银行与消息", bank::tick, now);
-        parts::run("宠物", pets::tick, now);
-        if (now >= nextCmd) nextCmd = now + 0.25, parts::run("指令", [](double) { commands(); }, now);
+        parts::run("trips", teleport::tick, now);
+        parts::run("homes", homes::tick, now);
+        parts::run("keys", [](double) { keys::tick(); }, now);
+        parts::run("homes", homes::frame, now);
+        parts::run("cars", garage::tick, now);
+        parts::run("cars", vtrackers::tick, now);  // take off what garage.cpp asked for (never called here before v1.21: #15)
+        parts::run("cars", vnokey::tick, now);
+        parts::run("garages", garages::tick, now);
+        parts::run("businesses", biz::tick, now);
+        parts::run("mission check", story::tick, now);
+        parts::run("originals", own::tick, now);
+        parts::run("salon", salon::tick, now);
+        parts::run("own face", face::tick, now);
+        parts::run("needs", needs::tick, now);
+        parts::run("parties", party::tick, now);
+        parts::run("staff by the door", crew::tick, now);
+        parts::run("trouble at your place", trouble::tick, now);
+        parts::run("partner at home", livein::tick, now);
+        parts::run("phone apps", phone::tick, now);
+        parts::run("bank and messages", bank::tick, now);
+        parts::run("pets", pets::tick, now);
+        parts::run("first words", welcome::tick, now);
+        if (now >= nextCmd) nextCmd = now + 0.25, parts::run("commands", [](double) { commands(); }, now);
         WAIT(0);
     }
 }

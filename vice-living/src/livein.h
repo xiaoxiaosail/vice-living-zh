@@ -12,11 +12,15 @@ std::string line();                 // what they're up to
 bool isThem(const Entity& e);
 std::string moveIn(const std::string& id, const std::string& label);
 std::string moveOut();
+void makeRoom(const std::string& id);  // every place in it changes: out for a moment
 void forget(const std::string& id);
 std::string meet(const std::string& label);
 bool spot(Vector3* at, std::string* tap, std::string* hold);  // the prompt on them, while they're here
 void use(bool hold);
 bool sitsAt(Vector3* at);            // they're on a seat right now, here
+bool liesAt(Vector3* at);            // they're in bed right now, here (v1.23)
+void comeAlong();                    // you're going through a door that's far from its rooms (the motorhome's): with you, they do too (v1.23)
+bool company();                      // here and awake, and they'd come and sit with you (v1.23)
 std::string lab(const std::string& sub, const std::string& arg);
 }  // namespace livein
 namespace homes {  // homes.cpp has these for it
@@ -26,4 +30,7 @@ bool gamePartnerHere();             // the game's own is in the world near you
 std::string homeHereId();
 bool stillAt(const std::string& id);
 bool petPlace(const std::string& id, Vector3* at);
+bool yourSeat(Vector3* at);         // you've been sitting there for a moment
+bool between(const Vector3& a, const Vector3& b);  // worker fiber: something stands between two people (a wall, a window, tall furniture)
+bool besideYou(const Vector3& from, livein::Spot* out);  // worker fiber: the place next to you on the same seat
 }

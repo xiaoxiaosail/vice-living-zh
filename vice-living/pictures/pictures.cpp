@@ -465,18 +465,23 @@ bool patch(uint64_t slot, void* fn) {
 }
 HRESULT callFactory(GetFactory f, void** o) { __try { return f(&kFactoryIid, o); } __except (EXCEPTION_EXECUTE_HANDLER) { return E_FAIL; } }
 HRESULT callQueue(CreateQueue f, void* self, const QueueDesc* d, void** o) { __try { return f(self, d, nullptr, o); } __except (EXCEPTION_EXECUTE_HANDLER) { return E_FAIL; } }
+// The game by its stamp. Its size may be more than usual: a runner that turns the game into its own program (Larp More Better 0.9) leaves
+// everything where it was and puts more behind it (issue #30).
+bool isGame(uint64_t b) {
+    uint8_t h[0x400];
+    if (!b || !copyIn(h, reinterpret_cast<void*>(b), sizeof h) || h[0] != 'M' || h[1] != 'Z') return false;
+    const uint32_t pe = *reinterpret_cast<uint32_t*>(h + 0x3C);
+    return pe <= 0x300 && !memcmp(h + pe, "PE\0\0", 4) && *reinterpret_cast<uint32_t*>(h + pe + 8) == kTimestamp &&
+           *reinterpret_cast<uint32_t*>(h + pe + 0x50) >= kImageSize;
+}
 uint64_t findGame() {
+    if (const uint64_t own = reinterpret_cast<uint64_t>(GetModuleHandleW(nullptr)); isGame(own)) return own;  // the program itself is the game
     MEMORY_BASIC_INFORMATION m{};
     void* last = nullptr;
     for (uint64_t at = 0x10000; VirtualQuery(reinterpret_cast<void*>(at), &m, sizeof m); at = reinterpret_cast<uint64_t>(m.BaseAddress) + m.RegionSize) {
         if (m.State != MEM_COMMIT || !m.AllocationBase || m.AllocationBase == last) continue;
         last = m.AllocationBase;
-        const uint64_t b = reinterpret_cast<uint64_t>(last);
-        uint8_t h[0x400];
-        if (!copyIn(h, last, sizeof h) || h[0] != 'M' || h[1] != 'Z') continue;
-        const uint32_t pe = *reinterpret_cast<uint32_t*>(h + 0x3C);
-        if (pe > 0x300 || memcmp(h + pe, "PE\0\0", 4)) continue;
-        if (*reinterpret_cast<uint32_t*>(h + pe + 8) == kTimestamp && *reinterpret_cast<uint32_t*>(h + pe + 0x50) == kImageSize) return b;
+        if (isGame(reinterpret_cast<uint64_t>(last))) return reinterpret_cast<uint64_t>(last);
     }
     return 0;
 }
@@ -505,7 +510,9 @@ DWORD WINAPI work(void*) {
     if (g_pictures.empty()) { log("no pictures in the clothes packs"); return 0; }
     std::thread make(makePictures);
     const char* why = "";
-    for (int i = 0; i < 3000 && (why = hook()); ++i) Sleep(i < 500 ? 10 : 50);
+    // Each look goes through all of the program's memory: often at first, then less and less, and not for ever (on Larp More Better 0.9 it
+    // never found the game and kept one core busy for minutes while the game was loading).
+    for (int i = 0; i < 200 && (why = hook()); ++i) Sleep(i < 50 ? 10 : i < 100 ? 100 : 1000);
     if (why) log("%s: no pictures this time", why);
     else log("watching for the game's file, %llu ms after the start", GetTickCount64() - t);
     make.join();

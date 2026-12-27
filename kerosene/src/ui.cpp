@@ -28,6 +28,19 @@
 
 namespace ui {
 
+namespace {
+// Vice Living (v1.23 zh-CN): menu items and prompts are written in English by the mod's code. Its own language file
+// (phone\app\lang\<code>.txt, util::g_show) can translate them too, including labels put together at run time
+// ("Go Inside <home>"). It is asked first so its wording wins; the Kerosene locale stays as the fallback below.
+std::string localized(const std::string& s) {
+    if (util::g_show) {
+        const std::string own = util::g_show(s.c_str());
+        if (own != s) return own;
+    }
+    return i18n::tr(s);
+}
+}  // namespace
+
 Settings settings;
 
 // ---------------------------------------------------------------------------------------------
@@ -400,8 +413,8 @@ static Item& addItem(Menu& m, Type t, std::string label, std::string desc) {
     Item& it = m.items.back();
     it.type = t;
     it.key = label;
-    it.label = i18n::tr(label);
-    it.desc = i18n::tr(desc);
+    it.label = localized(label);
+    it.desc = localized(desc);
     return it;
 }
 Menu& Menu::action(std::string l, std::string d, std::function<void()> fn) {
@@ -1544,7 +1557,7 @@ void textInputFrame() {
 
 void textInput(const std::string& prompt, const std::string& initial, std::function<void(const std::string&)> done) {
     g_text.active = true;
-    g_text.prompt = i18n::tr(prompt);
+    g_text.prompt = localized(prompt);
     g_text.value = initial;
     g_text.done = std::move(done);
 }

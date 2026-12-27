@@ -57,8 +57,13 @@ namespace util {
 // Every page of [p, p + n) can be read now. Asks by copying one byte of each page: VirtualQuery also measures how far the
 // region goes, which in this game's multi-GB regions takes long enough to bring it to 1-2 fps (measured 2026-12-13).
 bool memReadable(uint64_t p, size_t n);
+// Is the running game the build the addresses are for? Its stamp says so. Its size doesn't have to be the usual one: a runner that turns
+// the game into its own program (Larp More Better 0.9) leaves the code where it was and puts more behind it. usualSize says which it is;
+// either way each user checks the first bytes of the functions it calls (Vice Living, 27 Dec 2026, issue #30).
+bool rightGame(uint32_t stamp, uint32_t size, bool* usualSize = nullptr);
 std::string fmt(const char* f, ...);
 void notify(const char* f, ...);  // corner notification (skipped in clean recording mode) + one log line
+extern std::string (*g_show)(const char* text);    // what the game's corner shows instead (Vice Living: translated)
 extern void (*g_onNotify)(const char* text);  // also told each one (Vice Living's phone shows it on its page)
 void toast(const char* f, ...);   // corner notification only: for when the same event already has its own log line
 void log(const char* f, ...);     // ViceHook.log, prefixed "[Kerosene]"

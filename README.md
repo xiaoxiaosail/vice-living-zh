@@ -1,135 +1,52 @@
-# Vice Living
+# Vice Living 简体中文汉化版（v1.23）
 
-**Live in Vice City.** Buy homes, furniture, garages, businesses, cars, boats, aircraft, clothes and pets from the game's own phone, then live in them: rearrange your home Sims-style, have Jason or Lucia move in, park in your own garage, lock up your own shop.
+**在罪恶城安家。** 用游戏自带的手机买房、买家具、车库、产业、汽车、船、飞机、衣服和宠物，然后真正住进去：像《模拟人生》一样布置房屋，让杰森或露西亚搬进来，把车停进自己的车库，给自己的店雇员工。这是《GTA VI》PC 版模组 **Vice Living** 的简体中文汉化版。
 
-A mod for GTA VI on PC. Optional extra in the same release: the **Character Creator** (new faces, skin, eyes and body parts for Jason and Lucia).
+本帖基于官方 [pictoe/vice-living](https://github.com/pictoe/vice-living) **v1.23**，汉化范围为游戏内手机应用、世界交互提示、Kerosene 菜单、以及住宅 / 家具 / 服装 / 宠物 / 产业 / 车辆等全部数据名称。完整的英文原版手册见 [vice-living/README.md](vice-living/README.md)。
 
-| Homes | Motel rooms | Garages | Businesses | Vehicles | Furniture | Clothes | Pets |
-|---|---|---|---|---|---|---|---|
-| 125 | 5 | 140 | 613 | 361 | 3,970 | 4,843 | 56 |
+## 下载与安装
 
-**[⬇ Download the latest release](../../releases/latest)** · [Quick start](#quick-start) · [What you need](#what-you-need) · [How to play](#how-to-play) · [Troubleshooting](#troubleshooting) · [Changelog](CHANGELOG.md) · [Full manual](vice-living/README.md)
+1. 关闭游戏。
+2. 到本仓库的 [Releases](../../releases/latest) 下载 **ViceLiving.zip**，右键“全部解压缩”。
+3. 双击解压目录里的 **Install.cmd**：它会自动寻找游戏目录，也可以把游戏文件夹拖到它上面。安装器会先备份你的存档数据，不会动游戏本体文件。
+4. 进入游戏，打开手机（方向键上 / **↑**），翻到主页最后一页即可看到“房产、汽车、家具、产业、布置房屋、精品服饰、宠物”七个中文应用。
 
-<p align="center">
-  <img src="docs/img/realestate.jpg" width="19%" alt="Real Estate app on the in-game phone">
-  <img src="docs/img/cars.jpg" width="19%" alt="Cars app">
-  <img src="docs/img/furniture.jpg" width="19%" alt="Furniture app">
-  <img src="docs/img/boutique.jpg" width="19%" alt="Boutique app">
-  <img src="docs/img/pets.jpg" width="19%" alt="A dog in the Pets app, with a choice of coats">
-</p>
-<p align="center">
-  <img src="docs/img/together.jpg" width="49%" alt="Jason comes home; Lucia is on the sofa with her phone">
-  <img src="docs/img/motel.jpg" width="49%" alt="Jason walks into his motel room">
-  <img src="docs/img/fitting-room.gif" width="49%" alt="Trying on hoodies in the fitting room">
-  <img src="docs/img/shop.jpg" width="49%" alt="A jukebox from the furniture shop, seen in the room before buying">
-</p>
+卸载运行 **Uninstall.cmd**，你的房子、车辆、家具等存档都会保留。重新安装新版本时同样直接运行新版 **Install.cmd** 即可。
 
-## Quick start
+需要的前置环境与官方原版一致：支持 `.asi` 的加载器（如 VODKA / larp-more-better）、[VISE](https://github.com/letilav0/VISE) 0.6 或更新版本、Microsoft Edge WebView2（Windows 10/11 自带）。详细排障与按键说明请看 [vice-living/README.md](vice-living/README.md)（英文）。
 
-1. Close the game.
-2. Download **ViceLiving.zip** from the [latest release](../../releases/latest), right-click it and choose **Extract All**.
-3. Double-click **Install.cmd** in the extracted folder. It looks for your game folder, or you drag the folder onto it.
-4. Start the game and open the phone (**D-pad up** or the **Up arrow**). The apps are on its last home page: press **Down** past the last row.
+## v1.23 更新要点
 
-The installer checks every file, backs up what you own first, and ends with a plain list if something is missing that would keep the mod from running. It never touches the game's own files. To take the mod out, use **Uninstall.cmd**: what you own stays.
+- 新增六套**现成住宅**（Beach House、Neon Nights、Coral Cove、After Hours、Palm House、Arcade Den），可在“布置房屋”中直接套用。
+- 新增**居家动作**：从前门走进自己家、在家吃喝洗漱锻炼、与同住的人拥抱互动等。
+- 新增**雇佣员工**、**翻新工程车（project car）**、**房车（motorhome）居住**等玩法。
+- 家具、住宅、汽车、服装、沙龙与宠物等条目全面更新；手机端支持多语言切换（本汉化版已默认锁定为简体中文）。
 
-Rather copy the files yourself? See [By hand](vice-living/README.md#by-hand) in the manual.
+## 本汉化版的改动
 
-## What you need
+- `vice-living/phone-apps/app/lang/zh-CN.txt`：v1.23 原生语言包（17,888 条），手机页面（`lang.js`）与世界文字（`vice-living/src/lang.cpp`）共用。
+- `vice-living/phone-apps/app/apps.json`：七个应用名称汉化（房产 / 汽车 / 家具 / 产业 / 布置房屋 / 精品服饰 / 宠物）。
+- `zh-patch/locales/{zh-CN,en-US}.ini`：Kerosene 菜单语言文件，修正了 v1.23 家具等词条与新版冲突的译名（如 Furniture 旧译“外装件”改为“家具”）。
+- `zh-patch/settings.ini`、`zh-patch/language.ini`：默认 `language=zh-CN`。
+- `kerosene/src/ui.cpp`、`kerosene/src/i18n.cpp`：小改动，让菜单标题、菜单项、说明和输入提示也能读取 `phone\app\lang\zh-CN.txt`（包括运行时拼接的动态菜单文本），未翻译的字符串回退到 Kerosene 旧语言包或英文。
+- 其余源码与官方 v1.23 保持一致；编译在 GitHub Actions 上用官方 `build.bat`（MSVC）完成，产出 `ViceLiving.asi`、`ViceLivingLink.asi`、`ViceLivingPictures.dll`，再叠到官方 v1.23 发布包上打包成可安装的 `ViceLiving.zip`。
 
-| | Tested |
-|---|---|
-| **A runner** that loads `.asi` mods, such as VODKA | VODKA 0.7.7 and 0.8.1 |
-| **[VISE](https://github.com/letilav0/VISE)** 0.6 or newer, for the phone apps | 0.6.0, 0.8.0, 0.9.5, 0.9.8, 0.9.9 and 0.9.10 |
-| **ViceHook** in `mods\`, only with VISE 0.6 or 0.7 (newer ones bring their own) | 0.3.2 (Kerosene's), 0.14.2 and 0.29.2 |
-| **Microsoft Edge WebView2**, which draws the apps | built into Windows 10 and 11 |
+> 说明：游戏内日志、调试输出和少量仅供开发用途的文本保留英文；游戏自带的人名、地名与品牌名按原版习惯保留或音译。
 
-- **Don't mix VODKA versions in one folder.** Unpack a new one into a new, empty folder, then run Install.cmd on it: it offers to bring your things along.
-- **Skip VISE 0.9.0.** Other mods have trouble with it.
-- **One ViceHook is enough.** With VISE 0.9.0 to 0.9.8, a second one in `mods\` can crash the game at the start.
+## 从源码 / 云端构建
 
-You don't need phone-kit or Kerosene: what Vice Living uses from them is built in. If you have them for other mods, leave them.
+代码与英文原版完全同构，无本地编译器依赖：推送到 `zh-cn` 分支或手动运行 **Actions → zh-CN build (MSVC) + checks + release (v1.23)**。工作流会依次执行：
 
-## How to play
+1. `checks`：JS 语法检查、`zh-patch/check_locale.py`（语言文件格式、占位符、应用名称、语言设置与源码钩子）。
+2. `build`（windows-latest）：`vice-living\build.bat` 生成三个二进制产物。
+3. `package`：下载官方 v1.23 `ViceLiving.zip` 并覆盖本仓库编译出的文件与汉化文件，生成最终发布包 `ViceLiving.zip` 与 `SHA256SUMS.txt`。
 
-**The phone is the shop.** In an app: **D-pad** / **arrow keys** to move, **A** / **Enter** to choose, **B** / **R** to go back.
+推送形如 `v1.23-zh.1` 的 tag 时，工作流会自动创建同名 GitHub Release 并上传发布包。
 
-| App | What you can do |
-|---|---|
-| **Real Estate** | Buy homes outright or as cheaper fixer-uppers, look inside first, pay at once or with a loan, rent them out, sell them again. Go home with one press, have Jason or Lucia move in, throw a party. Also 140 garages and five motel rooms. |
-| **Cars** | Buy any car, bike, boat, helicopter or plane, delivered near you. Bring your vehicles to you, go to them, sell them, claim insurance. Change them in the **Mod Shop** and the **Workshop**. |
-| **Furniture** | Nearly 4,000 pieces in 19 departments. **See It in the Room** sets one down in front of you before you pay. |
-| **Rearrange House** | A free camera over your home, as in The Sims: buy, move, turn, recolor or store anything, the house's own furniture too. Tidy away the mess a home comes with. |
-| **Businesses** | Shops, bars, clubs, motels and more that pay you every in-game day. Upgrade them, do restock runs, set their prices, hire a manager, and watch their star rating. |
-| **Boutique** | Every piece of clothing in the game, with a photo of each worn, and **Originals** that no store has. **Try It On** before you buy, or [make your own](vice-living/MAKE-YOUR-OWN-CLOTHES.md). |
-| **Pets** | 56 animals, many with a choice of coats, to keep at home or take with you. The big dogs fight on your side. |
+## 致谢与许可
 
-**Money:** every in-game midnight your businesses, rent, bills and loans are added up. **Books and Loans** (in Real Estate and Businesses) shows the result, your loans and savings, prices by area, what homes cost, and a **Relaxed**, **Normal** or **Hard** economy. [How it works](vice-living/README.md#the-economy)
+- 原版模组：[pictoe/vice-living](https://github.com/pictoe/vice-living)（作者 pictoe），内嵌 [Kerosene](https://github.com/ACDevkit/Kerosene)（MIT，© ACDevkit 及贡献者），手机框架源自 [phone-kit](https://github.com/dazacode/phone-kit)（MIT / Apache-2.0）。
+- Kerosene 简体中文语言包：xuanwoa（github.com/xuanwoa）。
+- 本仓库简体中文汉化与同步维护：[xiaoxiaosail](https://github.com/xiaoxiaosail)。
 
-**Everything else happens in the world.** Look at something and a prompt shows what you can do. Press **E** (or **D-pad right**) to use it, and hold it for the second action. Prompts show your controller's buttons when you play on a pad.
-
-- **Your home:** the doors unlock for you (no kicking them in, no police), plus a safe, beds, chairs, wardrobes for your saved outfits, and repair jobs on fixer-uppers. Choose one to wake up in when the game starts and after you die.
-- **Life at home:** a drink or a snack from the fridge, a meal at the stove, a shower or a bath, a workout, a look in the mirror. They fill up four needs (food, sleep, hygiene, fun). Nothing bad happens when one runs low, and one button in Real Estate turns needs off.
-- **Living together:** the one you aren't playing sleeps, makes a drink and watches TV on the sofa in the home you share, and comes along when you ask.
-- **A motel room:** press **E** at its door for a night, hold it for a week.
-- **Your garage:** its real door opens as you drive up. Drive in and press E to park; on foot, E takes a car out.
-- **Your businesses:** staff-only doors open for you, and E at any door locks the place up or opens it again. Hold E there to work a **delivery shift**: take orders to customers' houses for pay and tips.
-- **On the map:** what you own has its own icon and name. With VISE 0.9.8 or newer the map key also has a **Vice Living** section.
-
-The [full manual](vice-living/README.md) has every key, every feature and how each one works.
-
-## Updating
-
-Run the new **Install.cmd** the same way. Your homes, furniture, cars, garages, businesses, pets and outfits are kept, with a backup in `Documents\Vice Living\backup`.
-
-## Troubleshooting
-
-About 40 seconds after the game starts, Vice Living checks its own setup and puts a message on screen if anything is missing. Running **Install.cmd** again fixes most of it.
-
-| What you see | What to do |
-|---|---|
-| **The game doesn't start, or closes at the start** | Start it once without mods, to see whether the runner itself works. Then look at the notes under [What you need](#what-you-need). |
-| **No apps on the phone** | Press **Down** past the last row of the home screen. With VISE 0.6 to 0.8, use the **Next Page** tile. Not there either: run Install.cmd again, it says what's missing. |
-| **"ViceLiving.asi isn't running"** | The mod is in the folder nothing loads. Restart the game once: it moves itself to the right one. |
-| **An app stays dark** | WebView2 is missing, or an antivirus stopped `ViceLivingPhone.exe`. Allow it there, then press the app again. |
-| **A gamepad does nothing in the apps** | Update to v1.20 or newer, which reads PlayStation, Switch and Xbox pads itself. Still nothing? Open an issue with your pad's name and how it's connected. |
-| **My homes or cars are gone** | The last days are in `Documents\Vice Living\backup`. Copy a day's files into the `ViceLiving` folder with the game closed. |
-
-[More of these](vice-living/README.md#if-something-doesnt-work) are in the manual.
-
-**Good to know:** what you own is kept in the `ViceLiving` folder, not in the game's save. Loading an older save brings back the money you had then, but doesn't undo what you bought.
-
-**Found a bug?** [Open an issue](../../issues/new/choose), say what you did and what happened instead, and attach `install-report.txt` from the `ViceLiving` folder. It names your runner, VISE and what's installed, and nothing about you. The end of `vise.log` or `mods\ViceHook.log` helps too.
-
-## Character Creator (optional)
-
-Pick a face, skin tone, eyes, lashes, teeth and body parts from any adult character in the game, for Jason or Lucia. The look stays through cutscenes, respawns and loads, and you can save looks. **End** opens the menu (on a pad, **RB + D-pad right**).
-
-It's a separate download, **CharacterCreator.zip**, in the same release, and has its own repository: [pictoe/character-creator](https://github.com/pictoe/character-creator). Vice Living doesn't need it. How to install it is in [its README](https://github.com/pictoe/character-creator#readme).
-
-## Downloads in each release
-
-| File | What it is |
-|---|---|
-| **ViceLiving.zip** | The mod, its data, every photo the apps show, `Install.cmd` and `Uninstall.cmd`. |
-| **CharacterCreator.zip** | Optional: the Character Creator. |
-| **ViceLiving-ReVIve-loader.zip** | Only for [Project ReVIve](https://github.com/VictoryX-dev/Revive): the loader it needs. |
-| **SHA256SUMS.txt** | The checksums of the files above, to check a download with `Get-FileHash ViceLiving.zip`. |
-
-## Building from source
-
-Everything needed is in this repository. You need Visual Studio's C++ tools (the "Desktop development with C++" workload).
-
-1. Download or clone the repository.
-2. Run `vice-living\build.bat`. (The Character Creator builds from [its own repository](https://github.com/pictoe/character-creator).)
-3. It writes `ViceLiving.asi` and its two helpers to `vice-living\build\`.
-
-## Credits and license
-
-Vice Living builds in parts of [Kerosene](https://github.com/ACDevkit/Kerosene) with its developer's permission (MIT License, © ACDevkit and the Kerosene contributors; see `kerosene/LICENSE`). Its phone is a fork of [phone-kit](https://github.com/dazacode/phone-kit) 0.3.0 by dazacode (MIT or Apache-2.0). [Real Garages VI](https://portwatch-vi.xyz/mods/#real-garages-vi) (korpsicle, MIT) showed how to place a delivered boat and where its marina and airfield spots are. Taking money out the game's way uses the removal step that the [viper](https://github.com/viper-community/viper) project's bank-balance-editor found; the code is our own. The ViceHook SDK is MIT, © Ethan Aldrich; its native list comes from the GTA VI NativeDB (CC BY 4.0). The Leonida Account link uses VISE's SDK header (MIT). Full details: [vice-living/README.md#credits](vice-living/README.md#credits).
-
-The photos in ViceLiving.zip are screenshots taken in the game by the mod's own photo studio.
-
-This is a fan project, not made by or connected with Rockstar Games.
-
-portwatch-verify-ly7pcqnoiuzy
+本项目为爱好者作品，与 Rockstar Games 无关。

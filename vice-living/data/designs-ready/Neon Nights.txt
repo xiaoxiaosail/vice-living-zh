@@ -1,0 +1,24 @@
+# Vice Living home design
+name = Neon Nights
+plan = int_trl_5_gfa
+clear = 1
+piece|mint_bed_love_hotel_01a|Flamingo Bed|-6.070|0.865|0.000|1.5708|0
+piece|prop_am_cabinet_drawers_03a|Cypress Dresser|-6.740|-0.550|0.000|1.5708|0
+piece|prop_am_light_table_liquid_lamp_01a|Conch Table Lamp|-6.740|-0.550|0.650|1.5708|0
+piece|prop_am_cabinet_drawers_01a|Osprey Dresser|-5.550|-1.550|0.000|3.1416|0
+piece|prop_am_stereo_01a|Stereo|-5.540|-1.515|0.900|3.1416|0
+piece|prop_am_sign_neon_cocktail_01a|Cocktail neon sign|-5.695|1.840|1.840|0.0000|0
+piece|prop_am_sign_neon_barracho_01a|Barracho neon sign|-4.190|0.795|1.630|-1.5708|0
+piece|prop_am_speaker_03a|Speaker 3|-4.595|1.500|0.000|-1.5708|0
+piece|prop_am_sign_neon_pool_01a|Pool neon sign|-1.500|-0.330|1.580|0.0000|0
+piece|mint_rug_runner_01a|Driftwood Runner Rug|-0.900|-0.950|0.000|0.0000|0
+piece|mint_rug_hide_01b|Banyan Hide Rug, Beige and Dark Brown|-5.275|-0.505|0.000|0.0000|0
+piece|mint_sideboard_01a|Sundial Console|5.750|1.520|0.020|0.0000|0
+piece|prop_am_tv_10a|Vanilla TV|5.755|1.485|0.830|0.0000|0
+piece|prop_am_sofa_modern_01a|Honeybell Sofa|5.150|-1.300|0.000|3.1416|0
+piece|mint_rug_07b|Longleaf Rug, Black|5.310|-0.000|0.000|1.5708|0
+piece|prop_am_table_coffee_modshop_01a|Jetty Coffee Table|5.100|-0.250|0.000|0.0000|0
+piece|prop_am_arcade_game_04a|Arcade machine 4|6.865|0.620|0.000|-1.5708|0
+piece|prop_am_light_love_lamp_01a|Nasturtium Table Lamp|4.800|1.510|1.170|0.0000|0
+piece|prop_am_speaker_11a|Speaker 11|6.700|1.510|0.830|0.0000|0
+piece|prop_am_chair_arm_10a|Jetty Armchair, Charcoal|3.730|0.100|0.000|1.5708|0

@@ -3,7 +3,7 @@
   { "id": "cars", "label": "汽车", "icon": "icons/cars.png", "theme": "red", "photos": "cars" },
   { "id": "furniture", "label": "家具", "icon": "icons/furniture.png", "theme": "orange", "photos": "furniture" },
   { "id": "biz", "label": "产业", "icon": "icons/businesses.png", "theme": "violet", "photos": "biz" },
-  { "id": "rearrange", "label": "布置房屋", "icon": "icons/rearrange.png", "theme": "blue", "photos": "" },
+  { "id": "rearrange", "label": "布置房屋", "icon": "icons/rearrange.png", "theme": "blue", "photos": "designs" },
   { "id": "boutique", "label": "精品服饰", "icon": "icons/boutique.png", "theme": "rose", "photos": "clothes" },
   { "id": "pets", "label": "宠物", "icon": "icons/pets.png", "theme": "yellow", "photos": "pets" }
 ]

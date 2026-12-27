@@ -64,7 +64,7 @@ void tick(double now) {
     if (!since) { since = now; return; }
     if (now - since < 12 + tries * 20 || tries >= 4) return;
     ++tries;
-    jobs::post("恢复自己的脸", [p, who, mark = parts::held(g_busy)] { putBack(p, who); });
+    jobs::post("Your own face", [p, who, mark = parts::held(g_busy)] { putBack(p, who); });
 }
 std::string lab(const std::string& sub, const std::string&) {
     const Ped p = game::me();

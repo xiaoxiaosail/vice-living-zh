@@ -1,0 +1,41 @@
+# Vice Living home design
+name = Coral Cove
+plan = int_hse_1_gfa
+clear = 1
+piece|mint_rug_03c|Honeybell Rug, Light Gray (2)|-1.455|-2.200|0.000|1.5708|0
+piece|prop_am_sofa_11a_3s|Everglow Sofa, three seats|-2.920|-1.850|0.000|1.5708|0
+piece|prop_am_table_coffee_12a|Laurel Coffee Table, White|-1.450|-2.200|0.000|0.0000|0
+piece|prop_am_decor_bowl_shells_01a|Bowl of shells|-1.250|-2.100|0.450|0.0000|0
+piece|prop_am_vase_18d|Vase 13, Light Blue (4)|-1.700|-2.350|0.450|0.0000|0
+piece|mint_sideboard_02a|Coquina Console|0.830|-2.250|0.000|-1.5708|0
+piece|prop_am_tv_10a|Vanilla TV|0.580|-2.275|0.850|-1.5708|0
+piece|prop_am_orn_flamingo_01a|Flamingo ornament|0.570|-1.235|0.850|-1.5708|0
+piece|prop_am_sofa_07a_1s|Dusk Armchair|-1.500|-0.340|0.000|0.0000|0
+piece|prop_am_light_floor_palm_lamp_01a|Mangrove Floor Lamp|0.325|-3.860|0.000|0.0000|0
+piece|mint_table_marble_01a|Oleander Dining Table|-1.400|2.750|0.000|0.0000|0
+piece|prop_am_chair_wood_09b|Dusk Wooden Chair, White|-1.400|1.490|0.000|3.1416|0
+piece|prop_am_chair_wood_09b|Dusk Wooden Chair, White|-1.400|4.010|0.000|0.0000|0
+piece|prop_am_chair_wood_09b|Dusk Wooden Chair, White|-2.660|2.750|0.000|1.5708|0
+piece|prop_am_chair_wood_09b|Dusk Wooden Chair, White|-0.140|2.750|0.000|-1.5708|0
+piece|prop_am_vase_18c|Vase 13, Light Blue (3)|-1.400|2.750|0.750|0.0000|0
+piece|prop_am_table_console_05a|Barracuda Console|-3.750|2.400|0.000|1.5708|0
+piece|prop_am_vase_18a|Vase 13, Light Blue|-3.750|2.950|0.800|1.5708|0
+piece|prop_am_vase_17a|Vase 12|-3.750|2.700|0.800|1.5708|0
+piece|prop_am_light_table_urn_07a|Sandpiper Urn Table Lamp|-3.745|1.895|0.800|1.5708|0
+piece|mint_painting_low_02c|Quay Painting (3)|-4.000|2.400|1.600|1.5708|0
+piece|prop_am_bed_double_ornate_01c|Coquina Double Ornate Bed, White|-8.460|-3.435|0.000|1.5708|0
+piece|prop_am_drawers_unit_01a|Plumeria Dresser, Cream and Charcoal|-8.470|-2.200|0.000|1.5708|0
+piece|prop_am_light_table_urn_07a|Sandpiper Urn Table Lamp|-8.205|-2.205|0.600|1.5708|0
+piece|mint_rug_03b|Honeybell Rug, Light Gray|-5.500|-3.000|0.000|1.5708|0
+piece|prop_am_drawers_unit_01e|Plumeria Dresser, Charcoal and Cream|-7.000|-1.280|0.000|0.0000|0
+piece|prop_am_vase_01a|Vase|-7.300|-1.560|0.800|0.0000|0
+piece|prop_am_orn_anchor_01a|Anchor ornament|-6.670|-1.585|0.800|0.0000|0
+piece|mint_wall_leonida_bird_painting_01c|Cattail Painting (3)|-7.000|-1.280|1.350|0.0000|0
+piece|prop_am_bed_twin_03a|Oleander Bed|-8.470|3.750|0.000|1.5708|0
+piece|prop_am_drawers_unit_01a|Plumeria Dresser, Cream and Charcoal|-8.470|2.850|0.000|1.5708|0
+piece|prop_am_light_table_urn_07a|Sandpiper Urn Table Lamp|-8.205|2.845|0.600|1.5708|0
+piece|mint_rugfluffy_01a|Bayou Rug, Beige|-5.700|2.900|0.000|0.0000|0
+piece|prop_am_surfboard_01a|Surfboard|-6.000|1.560|0.000|3.1416|0
+piece|prop_am_bed_twin_03a|Oleander Bed|1.050|-3.700|0.000|1.5708|0
+piece|mint_rug_fur_01a|Egret Fur Rug|2.600|-2.200|0.000|0.0000|0
+piece|prop_am_drawers_unit_01f|Plumeria Dresser, Charcoal (4)|3.290|-1.560|0.000|-1.5708|0

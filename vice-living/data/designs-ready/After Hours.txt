@@ -1,0 +1,35 @@
+# Vice Living home design
+name = After Hours
+plan = int_hse_1_gfa
+clear = 1
+piece|mint_rug_07b|Longleaf Rug, Black|-1.300|-2.310|0.000|0.0000|0
+piece|prop_am_sofa_37a_3s|Vireo Sofa, three seats|-3.330|-1.725|0.000|1.5708|0
+piece|prop_am_table_coffee_modshop_01a|Jetty Coffee Table|-1.350|-2.300|0.000|1.5708|0
+piece|mint_sideboard_01a|Sundial Console|0.480|-2.250|0.020|-1.5708|0
+piece|prop_am_tv_10a|Vanilla TV|0.475|-2.275|0.830|-1.5708|0
+piece|prop_am_light_table_liquid_lamp_01a|Conch Table Lamp|0.470|-1.270|0.830|-1.5708|0
+piece|prop_am_light_table_liquid_lamp_01a|Conch Table Lamp|0.470|-3.230|0.830|-1.5708|0
+piece|mint_lounge_ball_chair_01a_1s|Bonefish Armchair|-1.600|-0.100|0.000|0.0000|0
+piece|prop_am_arcade_game_04a|Arcade machine 4|-4.020|1.750|0.000|1.5708|0
+piece|prop_am_arcade_game_02a|Arcade machine 2|-4.010|2.490|0.000|1.5708|0
+piece|prop_am_arcade_game_01a|Arcade machine, Black|-4.010|3.190|0.000|1.5708|0
+piece|prop_am_dj_desk_01a|Keystone Desk|-1.200|3.650|0.000|3.1416|0
+piece|prop_am_turntable_03a|Turntable 3|-1.200|3.650|1.080|3.1416|0
+piece|prop_am_speaker_05a|Speaker 5|-2.600|3.995|0.000|0.0000|0
+piece|prop_am_speaker_05a|Speaker 5|0.150|3.995|0.000|0.0000|0
+piece|prop_am_sign_neon_pool_01a|Pool neon sign|-4.020|2.500|2.280|1.5708|0
+piece|mint_bed_love_hotel_01a|Flamingo Bed|-7.520|-3.195|0.000|1.5708|0
+piece|prop_am_cabinet_drawers_03a|Cypress Dresser|-8.190|-1.750|0.000|1.5708|0
+piece|prop_am_light_table_liquid_lamp_01a|Conch Table Lamp|-8.190|-1.750|0.650|1.5708|0
+piece|mint_rug_hide_01b|Banyan Hide Rug, Beige and Dark Brown|-5.275|-2.905|0.000|0.0000|0
+piece|prop_am_cabinet_drawers_01a|Osprey Dresser|-7.000|-1.580|0.000|0.0000|0
+piece|prop_am_stereo_01a|Stereo|-6.990|-1.585|0.900|0.0000|0
+piece|prop_am_sign_neon_cocktail_01a|Cocktail neon sign|-6.995|-1.290|1.840|0.0000|0
+piece|prop_am_sofa_35a_2s|Tangelo Sofa, two seats|-7.195|3.790|0.000|0.0000|0
+piece|mint_rug_08c|Mimosa Rug, Dark Brown and Cream|-6.795|2.700|0.000|0.0000|0
+piece|prop_am_table_console_10a|Cove Console|-7.100|1.700|0.000|3.1416|0
+piece|prop_am_tv_04a|Pineland TV, Black|-7.100|1.690|0.600|3.1416|0
+piece|prop_am_sign_neon_gun_01a|Gun Neon Sign|-8.440|3.005|1.710|1.5708|0
+piece|prop_am_bed_twin_02a|Spoonbill Bed|1.050|-3.710|0.000|1.5708|0
+piece|prop_am_drawers_unit_02a|Bayou Dresser, Charcoal|3.290|-1.550|0.000|-1.5708|0
+piece|mint_rug_01a|Finch Rug|2.395|-1.905|0.020|0.0000|0

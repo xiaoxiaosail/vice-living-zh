@@ -1,0 +1,27 @@
+# Vice Living home design
+name = Beach House
+plan = int_trl_5_gfa
+clear = 1
+piece|prop_am_bed_double_ornate_01c|Coquina Double Ornate Bed, White|-7.010|0.875|0.000|1.5708|0
+piece|prop_am_drawers_unit_01a|Plumeria Dresser, Cream and Charcoal|-7.020|-0.400|0.000|1.5708|0
+piece|prop_am_light_table_urn_07a|Sandpiper Urn Table Lamp|-6.755|-0.405|0.600|1.5708|0
+piece|prop_am_drawers_unit_01e|Plumeria Dresser, Charcoal and Cream|-5.550|-1.850|0.000|3.1416|0
+piece|prop_am_vase_18a|Vase 13, Light Blue|-5.850|-1.570|0.800|3.1416|0
+piece|prop_am_orn_anchor_01a|Anchor ornament|-5.220|-1.595|0.800|3.1416|0
+piece|mint_2d_crazy_pass_mermaid_10b|Barracuda Framed Picture (2)|-6.450|1.840|1.640|0.0000|0
+piece|mint_wall_leonida_bird_painting_01b|Cattail Painting (2)|-4.190|0.750|1.200|-1.5708|0
+piece|mint_rug_03b|Honeybell Rug, Light Gray|-5.350|-0.550|0.000|0.0000|0
+piece|mint_wall_leonida_bird_painting_01c|Cattail Painting (3)|-5.550|-1.850|1.350|3.1416|0
+piece|mint_rug_runner_shop_04c|Marlin Runner Rug, Cream (3)|-0.900|-0.950|0.000|0.0000|0
+piece|mint_art_anchor_01a|Cocoplum Painting|-1.500|-0.330|1.620|0.0000|0
+piece|mint_sideboard_02a|Coquina Console|5.850|1.870|0.000|0.0000|0
+piece|prop_am_tv_04a|Pineland TV, Black|5.850|1.605|0.850|0.0000|0
+piece|prop_am_orn_flamingo_01a|Flamingo ornament|6.665|1.650|0.850|0.0000|0
+piece|prop_am_sofa_07a_3s|Amberjack Sofa, three seats|5.500|-1.450|0.000|3.1416|0
+piece|mint_rug_03c|Honeybell Rug, Light Gray (2)|5.200|0.055|0.000|0.0000|0
+piece|prop_am_table_coffee_12b|Laurel Coffee Table, Sage and Gray|5.400|-0.150|0.000|0.0000|0
+piece|prop_am_decor_bowl_shells_01a|Bowl of shells|5.400|-0.150|0.450|0.0000|0
+piece|prop_am_sofa_07a_1s|Dusk Armchair|3.990|-0.550|0.000|1.5708|0
+piece|prop_am_vase_17a|Vase 12|5.050|1.615|0.850|0.0000|0
+piece|prop_am_light_floor_palm_lamp_01a|Mangrove Floor Lamp|6.625|0.740|0.000|0.0000|0
+piece|prop_am_surfboard_01a|Surfboard|3.050|-1.680|0.000|3.1416|0

@@ -1,0 +1,32 @@
+# What you do at the things at home, seen (v1.23): the game's own clips. KIND | J or L | dictionary | clip | seconds | how far in front of the thing you stand (0: where you are, 0.01: on it) | switches (1: over and over) | how much above the floor | turn in degrees
+# KIND+ is for holding the button, KIND> and KIND+> for what comes right after it (drinking what you took). No line for a kind: the screen goes dark for it.
+fridge | J | scripted@switch_scenes@safehouse@sws_fridge@ch3_safehouse@jason | action_a | 6.2 | 0.85 | 0 | 0 | 0 | prop_am_beer_lavazas_bottle_01a_open 7966 2.6 6 0 0 0 0 0 0 | action_a_fridge
+fridge | L | scripted@switch_scenes@safehouse@sws_fridge@ch3_safehouse@lucia | action_a | 6.0 | 0.85 | 0 | 0 | 0 | prop_am_beer_lavazas_bottle_01a_open 7966 2.6 6 0 0 0 0 0 0 | action_a_fridge
+fridge+ | J | scripted@switch_scenes@safehouse@sws_fridge@ch3_safehouse@jason | action_b | 7.7 | 0.85 | 0 | 0 | 0 | prop_am_eat_sandwich_sub_01a 7966 2.6 6 0 0 0 0 0 0 | action_b_fridge
+fridge+ | L | scripted@switch_scenes@safehouse@sws_fridge@ch3_safehouse@lucia | action_b | 7.0 | 0.85 | 0 | 0 | 0 | prop_am_eat_sandwich_sub_01a 7966 2.6 6 0 0 0 0 0 0 | action_b_fridge
+fridge> | J | ambient@iteminteraction@drink@bottle@righthand@male@high | chug_b | 8.4 | 0 | 0 | 0 | 0 | prop_am_beer_lavazas_bottle_01a_open 7966 0 8.2 0 0 0 0 0 0
+fridge> | L | ambient@iteminteraction@drink@bottle@righthand@female@high | chug_b | 8.4 | 0 | 0 | 0 | 0 | prop_am_beer_lavazas_bottle_01a_open 7966 0 8.2 0 0 0 0 0 0
+fridge+> | J | ambient@iteminteraction@eat@multibite@sandwich@sub@righthand@male@1h | chug_b | 5.7 | 0 | 0 | 0 | 0 | prop_am_eat_sandwich_sub_01a 7966 0 5.5 0 0 0 0 0 0
+fridge+> | L | ambient@iteminteraction@eat@multibite@sandwich@righthand@female@1h | chug_b | 7.1 | 0 | 0 | 0 | 0 | prop_am_eat_sandwich_sub_01a 7966 0 6.9 0 0 0 0 0 0
+sink | J | ambient@scenarios@prop@sink@wash@hands@male_a@average@base | base | 6 | 0 | 1
+sink | L | ambient@scenarios@prop@sink@wash@hands@male_a@average@base | base | 6 | 0 | 1
+stove | J | ambient@scenarios@prop@flattopgrill@cook@meat@male_a@average@idles@idle_lo | idle_b | 6.6 | 0
+stove | L | ambient@scenarios@prop@flattopgrill@cook@meat@male_a@average@idles@idle_lo | idle_b | 6.6 | 0
+dumbbell | J | ambient@scenarios@stand@dumbbell@frontraises@male_a@average@base | base | 9.8 | 0 | 1 | 0 | 0 | SELF 7966 0.4 9.6 0 0 0 0 0 0 37709
+dumbbell | L | ambient@scenarios@stand@dumbbell@frontraises@male_a@average@base | base | 9.8 | 0 | 1 | 0 | 0 | SELF 7966 0.4 9.6 0 0 0 0 0 0 37709
+treadmill | J | ambient@scenarios@characters@jason@buddy@prop@treadmill@male_a@base | base | 12 | 0.01 | 1 | 0.15 | 0
+treadmill | L | ambient@scenarios@characters@lucia@buddy@prop@treadmill@female_a@base | base | 12 | 0.01 | 1 | 0.15 | 0
+bike | J | ambient@scenarios@characters@jason@buddy@prop@exercisebike@male_a@base | base | 12 | 0.01 | 1 | 0 | 0
+bike | L | ambient@scenarios@characters@lucia@buddy@prop@exercisebike@female_a@base | base | 12 | 0.01 | 1 | 0 | 0
+benchpress | J | ambient@scenarios@characters@jason@buddy@prop@benchpress@lift@male_a@base | base | 13 | 0.01 | 1 | 0 | 0 | prop_am_barbell_benchpress_castiron_01a 7966 0.2 13 0 0 0 0 0 0
+benchpress | L | ambient@scenarios@characters@lucia@buddy@prop@benchpress@lift@female_a@base | base | 13 | 0.01 | 1 | 0 | 0 | prop_am_barbell_benchpress_castiron_01a 7966 0.2 13 0 0 0 0 0 0
+lamp | J | gameplay@interaction_prop@ambient@button_switch_light@partial@stand@rh@mid@up | front_0 | 2.6 | 0
+lamp | L | gameplay@interaction_prop@ambient@button_switch_light@partial@stand@rh@mid@up | front_0 | 2.6 | 0
+safe | J | gameplay@interaction_prop@ambient@safes@open@med_3spoke@default@stand@rh | rf_base | 4.2 | 0 | 0 | 0 | 0 |  | rf_base_safe
+safe | L | gameplay@interaction_prop@ambient@safes@open@med_3spoke@default@stand@rh | rf_base | 4.2 | 0 | 0 | 0 | 0 |  | rf_base_safe
+wardrobe | J | gameplay@interaction_prop@ambient@outfit_swap@gym_locker_01@door_rht@rh | rf_base | 3.0 | 0
+wardrobe | L | gameplay@interaction_prop@ambient@outfit_swap@gym_locker_01@door_rht@rh | rf_base | 3.0 | 0
+coffee | J | gameplay@interaction_prop@ambient@coffee_machine@coffee_machine_02b@rh | rf_base | 3.7 | 0 | 0 | 0 | 0 | prop_am_drinkable_espresso_cup_01a 7966 2.6 3.6 0 0 0 0 0 0
+coffee | L | gameplay@interaction_prop@ambient@coffee_machine@coffee_machine_02b@rh | rf_base | 3.7 | 0 | 0 | 0 | 0 | prop_am_drinkable_espresso_cup_01a 7966 2.6 3.6 0 0 0 0 0 0
+coffee> | J | ambient@iteminteraction@drink@coffeetogocup@righthand@male@high | chug_c | 4.6 | 0 | 0 | 0 | 0 | prop_am_drinkable_espresso_cup_01a 7966 0 4.4 0 0 0 0 0 0
+coffee> | L | ambient@iteminteraction@drink@coffeetogocup@righthand@female@storyped@mid | chug_c_wipe | 7.7 | 0 | 0 | 0 | 0 | prop_am_drinkable_espresso_cup_01a 7966 0 7.4 0 0 0 0 0 0

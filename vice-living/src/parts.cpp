@@ -90,7 +90,7 @@ void run(const char* name, void (*fn)(double), double now) {
     const std::string where = place();  // (letting go can fault too)
     if (const auto l = letGos().find(name); l != letGos().end() && !call([](void* v) { reinterpret_cast<void (*)()>(v)(); }, reinterpret_cast<void*>(l->second))) util::log("FAULT while the %s let go", name);
     util::log("FAULT in %s (%d): %s. It rests %s; the rest of the mod goes on", name, p->faults, where.c_str(), forGood ? "until the game is started again" : "for 20 seconds");
-    if (forGood) util::notify("Vice Living：%s 这部分出了点问题，会暂停到下次启动游戏；其他功能照常运行。日志里有出错位置。", name);
+    if (forGood) util::notify("Vice Living: something went wrong with the %s. They rest until you start the game again; everything else goes on. The log says where.", name);
 }
 void job(const std::string& label, const std::function<void()>& fn) {
     struct Turn { const std::function<void()>* fn; bool fault; } t{&fn, !g_faultIn.empty() && g_faultIn == "job"};
@@ -101,7 +101,7 @@ void job(const std::string& label, const std::function<void()>& fn) {
     if (call([](void* v) { const Turn& x = *static_cast<Turn*>(v); if (x.fault) faultNow(); (*x.fn)(); }, &t)) return;
     const int n = ++g_parts["job " + label].faults;
     util::log("FAULT in the job \"%s\" (%d): %s. The job is dropped%s; the rest of the mod goes on", label.c_str(), n, place().c_str(), n >= 3 ? ", and isn't run again until the game is started again" : "");
-    if (n == 1) util::notify("Vice Living：刚才那一步没成功（%s），日志里有出错位置。", label.c_str());
+    if (n == 1) util::notify("Vice Living: that didn't work (%s). The log says where it went wrong.", label.c_str());
 }
 static std::wstring madeFile() { return util::dataDir() + L"made.on"; }
 void made(uint64_t a, uint64_t b, uint64_t model, bool hid) {
@@ -112,19 +112,29 @@ void made(uint64_t a, uint64_t b, uint64_t model, bool hid) {
     fprintf(f, "%d %llu %llu %llu\n", hid ? 1 : 0, (unsigned long long)a, (unsigned long long)b, (unsigned long long)model);
     fclose(f);
 }
+// One of the game's own put out of the way while you're home: back where it was when the mod is reloaded in between.
+void moved(uint64_t a, uint64_t b, uint64_t model, const Vector3& was) {
+    made(a, b, model, true);
+    if (FILE* f = _wfopen(madeFile().c_str(), L"ab")) fprintf(f, "2 %llu %llu %llu %.3f %.3f %.3f\n", (unsigned long long)a, (unsigned long long)b, (unsigned long long)model, was.x, was.y, was.z), fclose(f);
+}
 void clearMade() {
     FILE* f = _wfopen(madeFile().c_str(), L"rb");
     if (!f) return;
     unsigned long run = 0;
     int hid = 0;
     std::vector<Entity> ours;
-    if (fscanf(f, "%lu", &run) == 1 && run == GetCurrentProcessId()) {  // (another run of the game: those are long gone)
+    char line[200];
+    if (fgets(line, sizeof line, f) && sscanf(line, "%lu", &run) == 1 && run == GetCurrentProcessId()) {  // (another run of the game: those are long gone)
         unsigned long long a = 0, b = 0, m = 0;
-        while (fscanf(f, "%d %llu %llu %llu", &hid, &a, &b, &m) == 4) {
+        float x = 0, y = 0, z = 0;
+        while (fgets(line, sizeof line, f)) {
+            const int n = sscanf(line, "%d %llu %llu %llu %f %f %f", &hid, &a, &b, &m, &x, &y, &z);
+            if (n < 4) continue;
             Entity e{};
             e.a = a, e.b = b;
             if (!game::exists(e) || game::modelOf(e) != m) continue;
-            if (hid) ENTITY::SET_ENTITY_VISIBLE(e, TRUE), ENTITY::SET_ENTITY_COLLISION(e, TRUE, TRUE, FALSE);
+            if (hid == 2) { if (n == 7) ENTITY::SET_ENTITY_COORDS_NO_OFFSET(e, game::vec(x, y, z), FALSE, FALSE, FALSE, -1.0f), ENTITY::FREEZE_ENTITY_POSITION(e, FALSE); }
+            else if (hid) ENTITY::SET_ENTITY_VISIBLE(e, TRUE), ENTITY::SET_ENTITY_COLLISION(e, TRUE, TRUE, FALSE);
             else ours.push_back(e);
         }
         for (Entity e : ours) game::deleteEntity(e);

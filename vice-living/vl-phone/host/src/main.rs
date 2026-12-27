@@ -23,7 +23,7 @@
 mod capture;
 
 use std::cell::RefCell;
-use std::collections::hash_map::DefaultHasher;
+use std::collections::{hash_map::DefaultHasher, HashMap};
 use std::hash::{Hash, Hasher};
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
@@ -269,6 +269,7 @@ fn send_apps() {
             Vec::new()
         }
     };
+    let words = language(&phone);
     let mut list = Vec::new();
     for a in apps {
         let (Some(id), Some(label)) = (a["id"].as_str(), a["label"].as_str()) else { continue };
@@ -286,9 +287,32 @@ fn send_apps() {
                 log(format!("app {id}: no icon at {}", from.display()));
             }
         }
+        // The home screen is written in the game's own Western letters: a name in others (Chinese, Cyrillic) would be a row of boxes, so it stays English there.
+        let label = words.get(label).map(|s| s.as_str()).filter(|s| s.chars().all(western)).unwrap_or(label);
         list.push(json!({"id": id, "label": label, "icon": icon}));
     }
     send(json!({"t": "apps", "list": list, "version": VERSION}));
+}
+
+/// The chosen language's texts (<data>\phone\lang.txt has its code, written by the mod): "English = translation" lines
+/// of app\lang\<code>.txt. Empty for English.
+fn language(phone: &Path) -> HashMap<String, String> {
+    let code = std::fs::read_to_string(phone.join("lang.txt")).unwrap_or_default();
+    let code = code.trim();
+    if code.len() != 5 || !code.bytes().all(|b| b.is_ascii_alphabetic() || b == b'-') {
+        return HashMap::new();
+    }
+    std::fs::read_to_string(phone.join("app").join("lang").join(format!("{code}.txt")))
+        .unwrap_or_default()
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .filter_map(|l| l.split_once(" = "))
+        .map(|(a, b)| (a.trim().to_string(), b.trim().to_string()))
+        .collect()
+}
+
+fn western(c: char) -> bool {
+    (c as u32) < 0x100 || "\u{152}\u{153}\u{2019}\u{2013}\u{2026}".contains(c)
 }
 
 fn safe_file(name: &str) -> bool {

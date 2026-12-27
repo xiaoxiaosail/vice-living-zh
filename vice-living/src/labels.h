@@ -81,6 +81,6 @@ inline void dropOldMarkers() {  // before the first marker of this copy goes up
 }
 // "Trailer 1 is on the map": and where, as the map opens where you stand and the marker may be far away.
 inline std::string shown(const std::string& what) {
-    return what + (bank::mapList() ? " 已在地图上标出。打开地图，在左侧列表里选这栋房子：它在 Vice Living 分类下" : " 已在地图上标出，是个小白色标记：把地图缩小就能找到");
+    return what + (bank::mapList() ? " is on the map. Open the map and pick the house in the list on the left: it's under Vice Living" : " is on the map, as a small white marker: zoom out to find it");
 }
 }  // namespace labels

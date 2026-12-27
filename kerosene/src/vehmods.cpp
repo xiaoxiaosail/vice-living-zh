@@ -16,7 +16,6 @@ namespace vmods {
 
 #if defined(_WIN32) && defined(_MSC_VER)
 namespace {
-constexpr uint32_t kImageSize = 0x0B06D000u;
 constexpr uint64_t kEntityResolveRva = 0x007BA630;  // entity* (const guid16*)
 constexpr uint64_t kVehicleResolveRva = 0x00D35050; // CVehicle* (const guid16*)
 constexpr uint64_t kModCompRva = 0x04E681D0;        // CVehicleModComponent* (uint32 ecs handle), the one VISE reads through
@@ -71,9 +70,24 @@ bool check() {
     if (!g_base || !peek(g_base + 0x3C, &pe, 4) || pe < 0x40 || pe > 0x1000 || !peek(g_base + pe + 8, &stamp, 4) ||
         !peek(g_base + pe + 0x18 + 0x38, &size, 4))
         return false;
-    if (stamp != KEROSENE_GAME_BUILD || size != kImageSize) return false;
-    for (uint64_t rva : {kEntityResolveRva, kVehicleResolveRva, kModCompRva, kModCompC1ERva, kPartGetRva})
-        if (!executable(rva)) return false;
+    bool usual = false;
+    if (!util::rightGame(stamp, size, &usual)) return false;
+    static const struct { uint64_t rva; uint8_t b[12]; } kCode[] = {
+        {kEntityResolveRva, {0x56, 0x48, 0x83, 0xEC, 0x20, 0xE8, 0x96, 0xCC, 0xC7, 0xFF, 0x48, 0x85}},
+        {kVehicleResolveRva, {0x56, 0x48, 0x83, 0xEC, 0x20, 0xE8, 0x76, 0x22, 0x70, 0xFF, 0x48, 0x85}},
+        {kModCompRva, {0xB8, 0x11, 0x05, 0x00, 0x00, 0x48, 0x8D, 0x15, 0xD4, 0x71, 0xD5, 0x05}},
+        {kModCompC1ERva, {0x89, 0xC8, 0x25, 0x00, 0x00, 0x3E, 0x00, 0x3D, 0x00, 0x00, 0x04, 0x00}},
+        {kPartGetRva, {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x53, 0x48}},
+    };
+    for (const auto& c : kCode) {
+        if (!executable(c.rva)) return false;
+        if (usual) continue;  // the game's own file: the addresses are right (and another mod may have a hook at one of them)
+        uint8_t now[12] = {};  // a runner's own program: the code itself has to be there
+        if (!peek(g_base + c.rva, now, 12) || memcmp(now, c.b, 12) != 0) {
+            util::log("vehmods: locked: the bytes at RVA %08X don't match", uint32_t(c.rva));
+            return false;
+        }
+    }
     g_state = 1;
     return true;
 }

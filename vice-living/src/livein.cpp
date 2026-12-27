@@ -8,6 +8,7 @@
 #include "kerosene.h"
 #include "parts.h"
 #include "engine.h"
+#include "clips.h"
 #include "built.h"
 #include "livein.h"
 #include "story.h"
@@ -33,10 +34,14 @@ struct Someone {
     double at = 0, until = 0, asked = 0;
     int doing = 0, refused = 0;
     bool went = false;              // out with you, away from home
+    bool with = false;              // sitting with you: you sat down first (v1.23)
+    double lookAgain = 0;           // when to look for a place beside you again
 } g_p;
 util::Ini g_ini;
 bool g_loaded = false, g_making = false;
 std::vector<Spot> g_places;         // what the home has: beds, seats, the kitchen, places on the floor
+double g_hug = 0;                    // till then a hug is on: nothing else for them meanwhile (v1.23)
+double g_along = 0;                  // till then they're on their way with you through the motorhome's door
 double g_tick = 0, g_since = 0, g_retry = 0, g_together = -1e9;
 int g_line = 0;
 std::string g_here;                 // the home they're in now
@@ -45,10 +50,13 @@ engine::Handle H(const Entity& e) { return engine::Handle{e.a, e.b}; }
 float flat(const Vector3& a, const Vector3& b) { return std::hypot(a.x - b.x, a.y - b.y); }
 bool busy(const Ped& e) { return TASK::PED_HAS_USE_SCENARIO_TASK(e) != FALSE; }
 void load() { if (!g_loaded) g_loaded = true, g_ini.load(util::dataDir() + L"livein.ini"); }
-void save() { g_ini.save(util::dataDir() + L"livein.ini", "# Vice Living：你没在操作的那个角色住在哪里\n"); }
+void save() { g_ini.save(util::dataDir() + L"livein.ini", "# Vice Living: where the one you aren't playing lives\n"); }
 int64_t minutes() { return int64_t(economy::dateNumber()) * 1440 + CLOCK::GET_CLOCK_HOURS() * 60 + CLOCK::GET_CLOCK_MINUTES(); }
 char lead() { const uint64_t m = game::modelOf(game::basePed()); return m == kJasonModel ? 'M' : m == kLuciaModel ? 'F' : 0; }
 bool waiting() { const int64_t left = int64_t(atoll(g_ini.get("meet", "0").c_str())) - minutes(); return left > 0 && left <= kStay; }
+// You sit down at home: they come and sit with you, next to you when there's room, else on the seat nearest to you. They stay until
+// you get up. Off with sit_with_you=0 in livein.ini.
+bool sitsWithYou() { load(); return g_ini.geti("sit_with_you", 1) != 0; }
 Plan planNow() {
     const int h = CLOCK::GET_CLOCK_HOURS();
     if (h >= 23 || h < 7) return waiting() ? Plan::Sofa : Plan::Sleep;
@@ -59,11 +67,11 @@ Plan planNow() {
 }
 const char* planText(Plan p) {
     switch (p) {
-    case Plan::Sleep: return "睡觉中";
-    case Plan::Kitchen: return "在厨房";
-    case Plan::Out: return "外出，17:00 回来";
-    case Plan::Sofa: return "在沙发上休息";
-    default: return "在家";
+    case Plan::Sleep: return "asleep";
+    case Plan::Kitchen: return "in the kitchen";
+    case Plan::Out: return "out until 17:00";
+    case Plan::Sofa: return "relaxing on the sofa";
+    default: return "at home";
     }
 }
 // what they do in each part of the day, tried in turn until one plays
@@ -131,13 +139,15 @@ void dress(const Ped& e, char who) {
         std::string why;
         if (wardrobe::load(real, &c, &why, who == 'M' ? 1 : 0)) for (const wardrobe::Owned& o : c.items) if (o.worn) want.push_back(o.item);
     }
-    if (want.empty()) return util::log("livein: what %s wears couldn't be read: they come as they are", who == 'M' ? "杰森" : "露西亚");
+    if (want.empty()) return util::log("livein: what %s wears couldn't be read: they come as they are", who == 'M' ? "Jason" : "Lucia");
     int on = 0;
+    wardrobe::Modest modest(e, want);
     for (uint32_t id : want) if (wardrobe::isOnNow(e, id) || wardrobe::wearOnNow(e, id)) ++on;
     v.clear();
     if (metaped::worn(e, &v))
         for (const metaped::Worn& p : v)
             if (p.item && metaped::listable(p.cat) && !metaped::hair(p.cat) && !metaped::covers(p.cat) && std::find(want.begin(), want.end(), p.item) == want.end()) wardrobe::takeOffNow(e, p.item);
+    modest.settle(false);
     util::log("livein: dressed: %d of %zu pieces on (%s)", on, want.size(), fromBody ? "from their body" : "from their wardrobe");
 }
 const Spot* placeFor(Plan p) {  // the best place for it, else a place on the floor
@@ -165,7 +175,7 @@ void make(double now, bool walkIn) {
     const std::string id = home();
     const char who = lead() == 'M' ? 'F' : 'M';
     const Plan plan = planNow();
-    const bool posted = jobs::post("有人在家", [=, making = making] {
+    const bool posted = jobs::post("someone's home", [=, making = making] {
         g_retry = util::now() + 30;  // (stopped halfway: not again at once)
         std::vector<Spot> places = homes::liveSpots(id);
         // Fresh from a trip the furniture is still coming in: nothing to sit on or sleep in was found then, and they danced the
@@ -235,11 +245,45 @@ void backHome(double now) {
     g_here = home(), g_p.went = false, g_p.plan = Plan::Out;
     step(Busy, now), g_p.until = now + 1;
     const auto making = parts::held(g_making);
-    jobs::post("有人在家", [making] { const auto v = homes::liveSpots(home()); if (!v.empty()) g_places = v; });
+    jobs::post("someone's home", [making] { const auto v = homes::liveSpots(home()); if (!v.empty()) g_places = v; });
     util::log("livein: home again, with you");
+}
+void comeSit(double now) {
+    if (now < g_p.lookAgain) return;
+    g_p.lookAgain = now + 6;
+    Vector3 you{};
+    if (!homes::yourSeat(&you)) return;
+    if (g_p.spot.kind == Kind::Seat && flat(g_p.spot.at, you) < 2.0f && std::fabs(g_p.spot.at.z - you.z) < 0.8f) { g_p.with = true; return; }  // there already
+    jobs::post("sit with you", [] {
+        Vector3 you{};
+        if (!game::exists(g_p.e) || g_p.step != Busy || g_p.with || !homes::yourSeat(&you)) return;
+        const Vector3 from = game::coords(g_p.e);
+        if (std::fabs(from.z - you.z) > 1.8f || flat(from, you) > 14.f) return;  // on another floor, or at the far end of a mansion
+        Spot to{};
+        if (!homes::besideYou(from, &to)) {
+            const Spot* best = nullptr;
+            float d = 2.8f;
+            for (const Spot& s : g_places) {
+                if (s.kind != Kind::Seat || s.bad || std::fabs(s.at.z - you.z) > 0.8f || s.at.z - s.stand.z > 0.6f) continue;
+                const float is = flat(s.at, you);
+                if (is > 0.55f && is < d) best = &s, d = is;
+            }
+            if (!best) { g_p.lookAgain = util::now() + 60; return util::log("livein: no seat near yours"); }
+            to = *best;
+        }
+        TASK::CLEAR_PED_TASKS(g_p.e, TRUE, FALSE);
+        g_p.with = true, g_p.spot = to, g_p.doing = 0, g_p.refused = 0;
+        step(Going, util::now()), g_p.until = -1;
+        util::log("livein: comes to sit with you: %s, %.2f m away", to.name.c_str(), flat(to.at, you));
+    });
 }
 void tend(double now) {
     Someone& g = g_p;
+    Vector3 yours{};
+    if (g.with && !homes::yourSeat(&yours)) {  // you got up: they stay a little longer, then on with their day
+        g.with = false, g.lookAgain = 0;
+        if (g.step == Busy) g.until = std::min(g.until, now + 12);
+    }
     const Ped me = game::me();
     const double in = now - g.at;
     switch (g.step) {
@@ -283,6 +327,7 @@ void tend(double now) {
                 util::log("livein: %.1f m beside the seat: another one", off);
                 for (Spot& s : g_places) if (s.kind == Kind::Seat && flat(s.at, g.spot.at) < 0.1f) s.bad = true;
                 g.spot.bad = true;
+                if (g.with) g.with = false, g.lookAgain = now + 60;  // (no room beside you after all)
                 if (const Spot* s = placeFor(g.plan)) g.spot = *s;
                 step(Going, now), g.until = -1;
                 return;
@@ -303,14 +348,25 @@ void tend(double now) {
             g.asked = 0;
             return step(Settling, now);
         }
+        if (g.with) {  // with you: until you get up, whatever the hour
+            if (now - g_together > 240) g_together = now, needs::fun(20);
+            if (now < g.until) return;
+            ++g.doing;
+            TASK::CLEAR_PED_TASKS(g.e, TRUE, FALSE);
+            return step(Settling, now);
+        }
+        if (g.plan != Plan::Sleep && planNow() != Plan::Out && sitsWithYou() && homes::yourSeat(&yours)) {
+            comeSit(now);
+            if (g.with) return;
+        }
         if (now < g.until && planNow() == g.plan) return;
         return change(now);
     case Following: {
         const Vehicle v = game::vehicle();
         const Vector3 p = game::coords(g.e), m = game::coords(me);
         if (flat(p, m) > 150.f) {  // lost you: they make their own way
-            util::notify("%s 回家了", name().c_str());
-            return remove("路上跟丢了：自己回家了");
+            util::notify("%s went home", name().c_str());
+            return remove("lost you on the way: home by themselves");
         }
         if (now < g.until) return;
         g.until = now + 1.5;
@@ -332,14 +388,14 @@ void tend(double now) {
             return;
         }
         if (now < g.until && flat(game::coords(g.e), door) > 0.9f) return;
-        return remove("外出一天");
+        return remove("out for the day");
     }
     }
 }
 }  // namespace
 
 std::string home() { load(); return g_ini.get("home", ""); }
-std::string name() { return lead() == 'F' ? "杰森" : "露西亚"; }
+std::string name() { return lead() == 'F' ? "Jason" : "Lucia"; }
 bool isThem(const Entity& e) {
     if (game::exists(g_p.e) && g_p.e == e) return true;
     if (!g_making) return false;  // only just being made: not on the books yet
@@ -348,48 +404,123 @@ bool isThem(const Entity& e) {
 }
 std::string moveIn(const std::string& id, const std::string& label) {
     load();
-    if (home() == id) return name() + "已经住在那里了";
+    if (home() == id) return name() + " lives there already";
     if (!g_here.empty()) remove("moving");
     g_ini.set("home", id), save();
     util::log("livein: %s moves into %s", name().c_str(), id.c_str());
     phone::touch();
-    return name() + " 住在 " + label + " 了";
+    return name() + " lives at " + label + " now";
+}
+void makeRoom(const std::string& id) {  // the home is furnished anew: they come back to it, with the new places to sit and sleep
+    if (home() == id && !g_here.empty()) remove("the home is furnished anew");
 }
 std::string moveOut() {
     load();
-    if (home().empty()) return "没有人和你同住";
+    if (home().empty()) return "Nobody lives with you";
     remove("moved out");
     g_ini.set("home", ""), g_ini.set("meet", "0"), save();
     phone::touch();
-    return name() + " 搬走了";
+    return name() + " moved out";
 }
 void forget(const std::string& id) { if (home() == id) moveOut(); }  // the home was sold or rented out
 std::string meet(const std::string& label) {
     load();
-    if (home().empty()) return "没有人和你同住";
+    if (home().empty()) return "Nobody lives with you";
     g_ini.set("meet", std::to_string(minutes() + kStay)), save();
     util::log("livein: meet up at %s", home().c_str());
     phone::touch();
-    return name() + " 在等你：" + label;
+    return name() + " waits for you at " + label;
 }
 std::string line() {  // for the phone: what they're up to
     if (home().empty()) return "";
-    if (g_p.step == Following && game::exists(g_p.e)) return "和你在一起";
-    if (waiting()) return "在等你";
+    if (g_p.step == Following && game::exists(g_p.e)) return "with you";
+    if (waiting()) return "waiting for you";
     return planText(planNow());
 }
+// (v1.23) A hug: the game's own, each of the two with their part of it. They walk up to you, then it's played on both. Where each stands was found by
+// trying it out in the game (lab: live hug DIST SIDE TURN WHO DICT).
+struct Hug { std::string dict = "scripted@non_interactive_events@interaction@close_goodbye@warm-embrace@generic@stand@1m_1f"; float dist = 0.55f, side = 0.f, turn = 0.f; int man = 0; float s = 7.8f, from = 0.3f; } g_how;
+bool standing() {  // on their feet and free for it
+    return game::exists(g_p.e) && (g_p.step == Following || ((g_p.step == Busy || g_p.step == Going || g_p.step == Checking || g_p.step == Starting) && (g_p.spot.kind == Kind::Floor || g_p.spot.kind == Kind::Kitchen)));
+}
+bool hug() {
+    const Ped me = game::me(), e = g_p.e;
+    if (util::now() < g_hug || !standing() || game::vehicle().valid() || PED::IS_PED_IN_ANY_VEHICLE(e, FALSE, FALSE, FALSE) || std::fabs(game::coords(me).z - game::coords(e).z) > 0.5f) return false;
+    const Hug how = g_how;
+    const bool follows = g_p.step == Following, man = lead() == 'M';
+    g_hug = util::now() + 16;
+    if (!follows) g_p.asked = util::now() + 16, g_p.step = Busy;
+    const bool sent = jobs::post("hug", [me, e, how, follows, man, mark = parts::held(clips::two)] {
+        const auto over = [&](const char* why) { g_hug = 0; if (!follows && game::exists(g_p.e)) g_p.asked = util::now() + 0.5; if (why) util::log("livein: no hug: %s", why); clips::drop(how.dict.c_str()); };
+        const auto both = [&] { return me == game::me() && game::exists(e) && g_p.e == e && !ENTITY::IS_ENTITY_DEAD(me) && !ENTITY::IS_ENTITY_DEAD(e) && !game::vehicle().valid(); };
+        if (!clips::load(how.dict.c_str(), 2500)) return over("it didn't load");
+        if (!both()) return over("one of you is gone");
+        TASK::CLEAR_PED_TASKS(e, TRUE, FALSE);
+        TASK::TASK_TURN_PED_TO_FACE_ENTITY(me, e, 900, 0.f, 0.f, 0.f);
+        TASK::TASK_GO_TO_ENTITY(e, me, 3000, how.dist, 1.0f);  // up to you
+        const double t0 = util::now();
+        while (both() && util::now() - t0 < 3.0 && (flat(game::coords(me), game::coords(e)) > how.dist + 0.25f || util::now() - t0 < 0.7)) WAIT(50);
+        if (!both() || flat(game::coords(me), game::coords(e)) > 2.6f) return over("too far apart");
+        if (homes::between(game::coords(me), game::coords(e))) return TASK::CLEAR_PED_TASKS(e, TRUE, FALSE), over("something is between you");  // (seen in a test: through a window)
+        const Vector3 a = game::coords(me), b = game::coords(e);
+        const float hd = std::atan2(-(b.x - a.x), b.y - a.y), fx = -std::sin(hd), fy = std::cos(hd);
+        TASK::CLEAR_PED_TASKS(e, TRUE, FALSE);
+        ENTITY::SET_ENTITY_HEADING(me, hd);
+        ENTITY::SET_ENTITY_COORDS_NO_OFFSET(e, game::vec(a.x + fx * how.dist + fy * how.side, a.y + fy * how.dist - fx * how.side, b.z), FALSE, FALSE, FALSE, 0.f);
+        ENTITY::SET_ENTITY_HEADING(e, hd + 3.14159f + how.turn * 0.01745329f);
+        const char* const part[2] = {"action_ped_00", "action_ped_01"};
+        const char *mine = part[man ? how.man : 1 - how.man], *theirs = part[man ? 1 - how.man : how.man];
+        clips::How h;
+        h.from = how.from;  // (it begins with the two just standing there)
+        clips::play(me, how.dict.c_str(), mine, h), clips::play(e, how.dict.c_str(), theirs, h);
+        const auto on = [&](double s) {  // (arms go round each other: no pushing, asked for frame by frame, so it can't stay)
+            for (const double t = util::now(); both() && util::now() - t < s && (util::now() - t < 0.4 || clips::playing(me, how.dict.c_str(), mine));) ENTITY::SET_ENTITY_NO_COLLISION_ENTITY(me, e, TRUE), WAIT(0);
+        };
+        on(0.4);
+        const bool mineOn = both() && clips::playing(me, how.dict.c_str(), mine), theirsOn = both() && clips::playing(e, how.dict.c_str(), theirs);
+        const double t1 = util::now();
+        if (mineOn) on(how.s * (1 - how.from) - 0.4);
+        util::log("livein: a hug: you %s, they %s, %.1f s", mineOn ? "on" : "NOT on", theirsOn ? "on" : "NOT on", util::now() - t1 + 0.4);
+        if (game::exists(me)) clips::stop(me, how.dict.c_str(), mine, 0.4f);
+        if (game::exists(e)) clips::stop(e, how.dict.c_str(), theirs, 0.4f);
+        over(nullptr);
+    });
+    if (!sent) g_hug = 0;
+    return sent;
+}
 bool spot(Vector3* at, std::string* tap, std::string* hold) {
-    if (!game::exists(g_p.e) || g_p.step == Leaving || PED::IS_PED_IN_ANY_VEHICLE(g_p.e, FALSE, FALSE, FALSE)) return false;
+    if (!game::exists(g_p.e) || g_p.step == Leaving || util::now() < g_hug || PED::IS_PED_IN_ANY_VEHICLE(g_p.e, FALSE, FALSE, FALSE)) return false;
     *at = game::coords(g_p.e);
     const bool asleep = g_p.plan == Plan::Sleep && g_p.step == Busy && g_p.spot.kind == Kind::Bed;
-    *tap = asleep ? "叫醒" : g_p.step == Following ? "" : "待一会儿";
-    *hold = asleep ? "" : g_p.step == Following ? (homes::stillAt(home()) ? "留在这里" : "回家") : "跟我走";
+    *tap = asleep ? "Wake up" : standing() ? "Hug" : g_p.step == Following ? "" : "Hang out";
+    *hold = asleep ? "" : g_p.step == Following ? (homes::stillAt(home()) ? "Stay here" : "Go home") : "Come with me";
     return true;
 }
-bool sitsAt(Vector3* at) {
-    if (!game::exists(g_p.e) || g_p.spot.kind != Kind::Seat || (g_p.step != Busy && g_p.step != Checking && g_p.step != Starting && g_p.step != Settling)) return false;
+bool isAt(Kind kind, Vector3* at) {
+    if (!game::exists(g_p.e) || g_p.spot.kind != kind || (g_p.step != Busy && g_p.step != Checking && g_p.step != Starting && g_p.step != Settling)) return false;
     *at = g_p.spot.at;
     return true;
+}
+bool sitsAt(Vector3* at) { return isAt(Kind::Seat, at); }
+bool liesAt(Vector3* at) { return isAt(Kind::Bed, at); }
+void comeAlong() {
+    if (g_p.step != Following || !game::exists(g_p.e)) return;
+    g_along = util::now() + 20;
+    jobs::post("they come along", [] {
+        for (int k = 0; k < 150 && teleport::busy(); ++k) WAIT(100);
+        WAIT(200);
+        const Ped me = game::me();
+        if (game::exists(g_p.e) && g_p.step == Following && flat(game::coords(g_p.e), game::coords(me)) > 30.f) {
+            TASK::CLEAR_PED_TASKS_IMMEDIATELY(g_p.e, FALSE, FALSE);
+            ENTITY::SET_ENTITY_COORDS_NO_OFFSET(g_p.e, game::offset(me, 0.f, 1.0f, 0.f), FALSE, FALSE, FALSE, 0.f);
+            util::log("livein: through the door with you");
+        }
+        g_along = 0;
+    });
+}
+bool company() {
+    return sitsWithYou() && game::exists(g_p.e) && g_p.plan != Plan::Sleep && (g_p.step == Busy || g_p.step == Going || g_p.step == Settling || g_p.step == Starting || g_p.step == Checking) &&
+           homes::homeHereId() == g_here && flat(game::coords(g_p.e), game::coords(game::me())) < 14.f;
 }
 void use(bool hold) {
     if (!game::exists(g_p.e)) return;
@@ -397,21 +528,26 @@ void use(bool hold) {
     const Ped me = game::me();
     if (hold) {
         if (g_p.step == Following) {
-            if (homes::stillAt(home())) { backHome(now); return util::notify("%s 留在这里", name().c_str()); }
-            util::notify("%s 回家了", name().c_str());
-            return remove("被送回家了");
+            if (homes::stillAt(home())) { backHome(now); return util::notify("%s stays here", name().c_str()); }
+            util::notify("%s heads home", name().c_str());
+            return remove("sent home");
         }
         TASK::CLEAR_PED_TASKS(g_p.e, TRUE, FALSE);
-        step(Following, now), g_p.until = now + 1.5, g_p.went = false;
+        step(Following, now), g_p.until = now + 1.5, g_p.went = false, g_p.with = false;
         util::log("livein: comes along");
-        return util::notify("%s 跟你一起走", name().c_str());
+        return util::notify("%s comes with you", name().c_str());
+    }
+    if (now < g_hug) return;
+    if (hug()) {
+        if (now - g_together > 240) g_together = now, needs::fun(20);
+        return;
     }
     if (g_p.step == Following) return;
     if (g_p.plan == Plan::Sleep && g_p.spot.kind == Kind::Bed) {  // up they get, for an hour of the game's
         g_ini.set("meet", std::to_string(minutes() + 60)), save();
-        return util::notify("%s：“嗯……我起了，我起了。”", name().c_str());
+        return util::notify("%s: \"Mmh... I'm up, I'm up.\"", name().c_str());
     }
-    static const char* const kAwake[] = {"回来啦。", "正想着你呢。", "你看起来该歇歇了。", "改天我们该在这儿办个派对。", "这里越来越有家的感觉了。"};
+    static const char* const kAwake[] = {"Good to have you home.", "I was just thinking about you.", "You look like you could use a break.", "We should throw a party in here sometime.", "This place is starting to feel like ours."};
     if (g_p.spot.kind == Kind::Floor || g_p.spot.kind == Kind::Kitchen) {
         TASK::CLEAR_PED_TASKS(g_p.e, TRUE, FALSE);
         TASK::TASK_TURN_PED_TO_FACE_ENTITY(g_p.e, me, 4000, 0.f, 0.f, 0.f);
@@ -433,13 +569,15 @@ void tick(double now) {
                      !homes::gamePartnerHere();
     if (!can) { if (there) remove("the story, or the game's own partner"); g_since = 0; return; }
     if (there && ENTITY::IS_ENTITY_DEAD(g_p.e)) {
-        util::notify("%s 受伤了，被送去了医院", name().c_str());
+        util::notify("%s is hurt and went to the hospital", name().c_str());
         remove("hurt");
         g_retry = now + 600;
         return;
     }
     if (there && game::modelOf(g_p.e) != (who == 'M' ? kLuciaModel : kJasonModel)) return remove("you switched");
+    if (there && now < g_hug) return;
     if (there && g_p.step == Following) {
+        if (now < g_along) return;
         // Home again: in the house after having been away from it (its patio isn't away).
         if (!homes::stillAt(home())) g_p.went = true;
         if (g_p.went && homes::homeHereId() == home()) return backHome(now);
@@ -463,6 +601,13 @@ std::string lab(const std::string& sub, const std::string& arg) {
     if (sub == "out") return moveOut();
     if (sub == "meet") return meet(home());
     if (sub == "use") { use(arg == "hold"); return "used"; }
+    if (sub == "hug") {  // hug [DIST SIDE TURN MAN SECONDS FROM DICT]: where the other one stands, and which part is the man's
+        char dict[200] = {};
+        const int n = sscanf_s(arg.c_str(), "%f %f %f %d %f %f %199s", &g_how.dist, &g_how.side, &g_how.turn, &g_how.man, &g_how.s, &g_how.from, dict, unsigned(sizeof dict));
+        if (n == 7) g_how.dict = dict;
+        g_how.man = g_how.man ? 1 : 0;
+        return hug() ? "hugging" : "not now";
+    }
     if (sub == "spots") {
         jobs::post("spots", [] { for (const Spot& s : homes::liveSpots(homes::homeHereId())) util::log("livein: place %d %s at %.2f %.2f %.2f facing %.2f, stand %.2f %.2f %.2f", int(s.kind), s.name.c_str(), s.at.x, s.at.y, s.at.z, s.heading, s.stand.x, s.stand.y, s.stand.z); });
         return "looking";
@@ -476,7 +621,7 @@ std::string lab(const std::string& sub, const std::string& arg) {
         if (!s || !game::exists(g_p.e)) return "nobody, or no seat";
         const Spot at = *s;
         step(Busy, util::now()), g_p.until = util::now() + 60, g_p.spot = at;
-        jobs::post("坐姿测试", [at, mode, sc] {
+        jobs::post("sit test", [at, mode, sc] {
             const Ped e = g_p.e;
             if (mode & 1) TASK::CLEAR_PED_TASKS_IMMEDIATELY(e, FALSE, TRUE); else TASK::CLEAR_PED_TASKS(e, TRUE, FALSE);
             WAIT(150);
@@ -488,9 +633,9 @@ std::string lab(const std::string& sub, const std::string& arg) {
                 util::log("livein: sit test %d: %.2f %.2f %.2f, %.2f m from the seat (%.2f %.2f %.2f), %s", mode, p.x, p.y, p.z, flat(p, at.at), at.at.x, at.at.y, at.at.z, busy(e) ? "busy" : "idle");
             }
         });
-        return "让其坐下";
+        return "sitting them down";
     }
     const Vector3 p = game::exists(g_p.e) ? game::coords(g_p.e) : Vector3{};
-    return util::fmt("lives at '%s', %s, plan %d, step %d, here %d at %.2f %.2f %.2f, doing %d", home().c_str(), line().c_str(), int(planNow()), int(g_p.step), game::exists(g_p.e) ? 1 : 0, p.x, p.y, p.z, g_p.doing);
+    return util::fmt("lives at '%s', %s, plan %d, step %d, here %d at %.2f %.2f %.2f, doing %d, with you %d", home().c_str(), line().c_str(), int(planNow()), int(g_p.step), game::exists(g_p.e) ? 1 : 0, p.x, p.y, p.z, g_p.doing, g_p.with ? 1 : 0);
 }
 }  // namespace livein

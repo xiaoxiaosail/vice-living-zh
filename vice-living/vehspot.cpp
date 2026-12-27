@@ -165,7 +165,40 @@ bool roofed(float x, float y, float z) {
 // before ahead of you, for when you're moving). On the Road: the road slots first. Its height: the ground there plus
 // the model's own base height, when that ground is on your level. False when nothing nearby is clear: a crowded spot
 // makes nothing rather than an overlap.
-bool findSpot(const Footprint& fp, bool sideFirst, Spot* out) {
+bool wet(float x, float y, float gz);  // below
+bool waterZ(float x, float y, float hint, float* out);
+// A solid thing (the world, objects) on the line from a to b, and where.
+bool solidAt(const Vector3& a, const Vector3& b, float* z = nullptr) {
+    const int h = SHAPETEST::START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE(a, b, 1 | 16, game::me(), 7);
+    alignas(16) uint64_t hit[2] = {}, normal[2] = {}, ent[2] = {};
+    alignas(16) float end[4] = {};
+    if (vh::invoke<uint32_t>(0xAEF704E212175383ull, h, hit, end, normal, ent, FALSE) != 2 || !(hit[0] & 0xFF)) return false;
+    if (z) *z = end[2];
+    return true;
+}
+// Does a vehicle stand here whole (v1.23)? Only the ground under its middle was looked at before: in a full car port a
+// motorhome hung over a low wall. Ground under all four corners, on one plane; nothing solid through its body or along its
+// sides; room above it.
+bool fits(float x, float y, float ground, float heading, const Footprint& fp) {
+    const float fx = -std::sin(heading), fy = std::cos(heading), rx = std::cos(heading), ry = std::sin(heading);
+    const float l = fp.halfLen + 0.1f, w = fp.halfWid + 0.15f;
+    Vector3 c[4];  // front left, front right, rear left, rear right
+    for (int i = 0; i < 4; ++i) {
+        const float f = i < 2 ? l : -l, r = i % 2 ? w : -w;
+        c[i] = game::vec(x + fx * f + rx * r, y + fy * f + ry * r, 0.f);
+        float z;
+        if (!solidAt(game::vec(c[i].x, c[i].y, ground + 1.6f), game::vec(c[i].x, c[i].y, ground - 2.5f), &z)) return false;
+        c[i].z = z;
+    }
+    if (std::fabs((c[0].z + c[3].z) * 0.5f - ground) > 0.3f || std::fabs((c[1].z + c[2].z) * 0.5f - ground) > 0.3f) return false;  // a wall's top, a kerb too high, an edge
+    const auto up = [](const Vector3& p, float h) { return game::vec(p.x, p.y, p.z + h); };
+    for (float h : {0.55f, std::max(0.8f, fp.height * 0.7f)})
+        if (solidAt(up(c[0], h), up(c[3], h)) || solidAt(up(c[1], h), up(c[2], h)) || solidAt(up(c[0], h), up(c[2], h)) || solidAt(up(c[1], h), up(c[3], h))) return false;
+    for (float f : {0.f, l * 0.8f, -l * 0.8f})
+        if (solidAt(game::vec(x + fx * f, y + fy * f, ground + 0.6f), game::vec(x + fx * f, y + fy * f, ground + fp.height + 0.3f))) return false;
+    return true;
+}
+bool findSpot(const Footprint& fp, bool sideFirst, Spot* out, bool orRoad = false) {
     g_onRoad = false;
     Ped me = game::me();
     if (!game::exists(me)) return false;
@@ -221,20 +254,57 @@ bool findSpot(const Footprint& fp, bool sideFirst, Spot* out) {
     }
     // 0 level ground, 1 no ground found there, 2 ground well below you (a drop: it lands); ground well above you
     // (a hillside, a wall, a roof over a tunnel) is never used: that's where a car ends up inside something.
-    int bestRank = 3;
+    int bestRank = 3, tight = 0, secondRank = 3;
+    Spot second;  // level, but it doesn't stand there whole: only when the road has nothing either
     for (const auto& l : local) {
         const float x = rp.x + rx * l.first + fx * l.second, y = rp.y + ry * l.first + fy * l.second;
         float gz = 0.f;
         const bool found = game::groundZ(game::vec(x, y, 0.f), &gz);
         if (found && gz > baseZ + 2.5f) continue;
+        // never into the water (2026-12-26: off a pier the "ground" is the sea bed, and the car sank)
+        if (float w; found ? wet(x, y, gz) : waterZ(x, y, baseZ, &w) && w > baseZ - 12.f) continue;
         const int rank = !found ? 1 : gz > baseZ - 2.5f ? 0 : 2;
         if (rank >= bestRank) continue;
         const float ground = rank == 0 ? gz : baseZ;
         if (!clear(Box{x, y, ground + fp.bottom, rh, fp.halfLen, fp.halfWid}, obs)) continue;
         if (!outdoors(x, y, ground)) continue;
+        if (rank < 2 && (!fits(x, y, ground, rh, fp) || (rank == 1 && INTERIOR::GET_INTERIOR_AT_COORDS(game::vec(x, y, ground + 1.f)) != 0 && roofed(x, y, ground)))) {
+            ++tight;
+            if (rank < secondRank) secondRank = rank, second = Spot{game::vec(x, y, ground + fp.bottom + 0.35f), rh, ground, rank == 0};
+            continue;
+        }
         *out = Spot{game::vec(x, y, ground + fp.bottom + 0.35f), rh, ground, rank == 0};
         bestRank = rank;
         if (rank == 0) break;
+    }
+    if (orRoad && bestRank > 0)  // nothing level beside you (a pier, a slope): the nearest road
+        for (const Spot& s : roadSlots(rp, rh, fp, 120.f)) {
+            if (wet(s.pos.x, s.pos.y, s.ground) || !clear(Box{s.pos.x, s.pos.y, s.ground + fp.bottom, s.heading, fp.halfLen, fp.halfWid}, obs)) continue;
+            *out = s;
+            return true;
+        }
+    if (bestRank > 1) {  // walls, posts or other cars everywhere beside you: the nearest road, else as it was
+        for (const Spot& s : roadSlots(rp, rh, fp, 90.f)) {
+            if (wet(s.pos.x, s.pos.y, s.ground) || !clear(Box{s.pos.x, s.pos.y, s.ground + fp.bottom, s.heading, fp.halfLen, fp.halfWid}, obs)) continue;
+            *out = s, g_onRoad = true;
+            util::log("spawn: no room beside you (%d spots too tight): on the road, %.0f m away", tight, std::hypot(s.pos.x - rp.x, s.pos.y - rp.y));
+            return true;
+        }
+        for (float r : {14.f, 20.f, 27.f, 35.f})  // no road either (a square, a quay): open ground a little further off, ahead of you first
+            for (int k = 0; k < 12; ++k) {
+                const float a = rh + float(k % 2 ? (k + 1) / 2 : -k / 2) * 0.5236f, x = rp.x - std::sin(a) * r, y = rp.y + std::cos(a) * r;
+                float gz;
+                if (!game::groundZ(game::vec(x, y, 0.f), &gz) || std::fabs(gz - baseZ) > 2.5f || wet(x, y, gz)) continue;
+                if (!clear(Box{x, y, gz + fp.bottom, rh, fp.halfLen, fp.halfWid}, obs) || !outdoors(x, y, gz) || !fits(x, y, gz, rh, fp)) continue;
+                *out = Spot{game::vec(x, y, gz + fp.bottom + 0.35f), rh, gz, true};
+                util::log("spawn: no room beside you (%d spots too tight): on open ground, %.0f m away", tight, r);
+                return true;
+            }
+        if (tight) {
+            *out = second;
+            util::log("spawn: no room beside you (%d spots too tight), no road and no open ground: as close as it gets", tight);
+            return true;
+        }
     }
     return bestRank < 3;
 }
@@ -498,9 +568,17 @@ bool planeSpot(const Footprint& fp, Spot* out, float* runOut) {
 bool lastOnRoad() { return g_onRoad; }
 float baseHeight(const Entity& v) { return footprint(game::modelOf(v)).bottom; }
 float halfLength(const Vehicle& v) { return footprint(game::modelOf(v)).halfLen; }
-bool spotFor(uint64_t key, Vector3* pos, float* heading) {
+Footprint sized(uint64_t key);
+bool spotFor(uint64_t key, Vector3* pos, float* heading) {  // worker fiber: the model is loaded for its size (v1.23: before, one that wasn't yet counted as a typical car)
     Spot s;
-    if (!findSpot(footprint(key), false, &s)) return false;
+    Footprint f = sized(key);
+    if (!findSpot(f, false, &s)) return false;
+    *pos = s.pos, *heading = s.heading;
+    return true;
+}
+bool spotOrRoad(uint64_t key, Vector3* pos, float* heading) {  // (v1.22) where nothing beside you is level, a road near you
+    Spot s;
+    if (!findSpot(footprint(key), false, &s, true)) return false;
     *pos = s.pos, *heading = s.heading;
     return true;
 }

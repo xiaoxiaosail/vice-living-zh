@@ -1,18 +1,18 @@
-name: zh-CN build (MSVC) + checks + payload (v1.21)
+name: zh-CN build (MSVC) + checks + release (v1.23)
 
-# 简体中文汉化版（v1.21）：用官方 build.bat（MSVC cl /std:c++17 /MT /utf-8）编译 ViceLiving.asi、ViceLivingLink.asi、
-# ViceLivingPictures.dll，再校验 C++ 源码 / 手机 App（phone-apps/app）/ 语言包，最后按 v1.21 官方布局打包成 payload 目录：
-#   mods/ViceLiving.asi
-#   mods/ViceLiving/ViceLivingPictures.dll
-#   mods/ViceLiving/locales/{zh-CN.ini,en-US.ini}
-#   mods/ViceLiving/settings.ini
-#   mods/ViceLiving/phone/ViceLivingLink.asi
-#   mods/ViceLiving/phone/app/{app.js,apps.json,index.html,app.css}
-#   plugins/ViceLivingLink.asi
+# 简体中文汉化版（v1.23）：
+#   checks  - JS 语法、语言包/语言文件/应用名称/语言设置/源码钩子检查
+#   build   - 用官方 build.bat（MSVC cl /std:c++17 /MT /utf-8）编译 ViceLiving.asi、ViceLivingLink.asi、ViceLivingPictures.dll
+#   package - 下载官方 v1.23 ViceLiving.zip，覆盖本仓库编译出的三个产物 + 汉化文件，打成最终发布的 ViceLiving.zip + SHA256SUMS.txt
+# 推送 zh-cn 分支只跑 checks/build/package 并上传 artifact；推送 v*-zh* 标签（如 v1.23-zh.1）时自动创建 GitHub Release。
 on:
   push:
     branches: [ zh-cn ]
+    tags: [ 'v*-zh*' ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   checks:
@@ -25,25 +25,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: phone app syntax check
+      - name: phone app JS syntax check
         run: |
           node --check vice-living/phone-apps/app/app.js
+          node --check vice-living/phone-apps/app/lang.js
           node --check vice-living/phone-apps/sdk/vl-phone.js
-      - name: zh-CN locale format check (same rules as Kerosene i18n.cpp)
+      - name: zh-CN locale / language file / apps.json / language.ini / source hook check
         run: python zh-patch/check_locale.py
-      - name: localized source / app sanity
+      - name: files present sanity
         run: |
-          grep -q 'lang="zh-CN"' vice-living/phone-apps/app/index.html
+          test -s vice-living/phone-apps/app/lang/zh-CN.txt
+          test -f vice-living/phone-apps/app/lang/zh-CN.txt
+          grep -q '^# 简体中文' vice-living/phone-apps/app/lang/zh-CN.txt
+          grep -q '^Furniture = 家具$' vice-living/phone-apps/app/lang/zh-CN.txt
           grep -q '"label": "宠物"' vice-living/phone-apps/app/apps.json
-          grep -q '"label": "精品服饰"' vice-living/phone-apps/app/apps.json
-          grep -q '"label": "布置房屋"' vice-living/phone-apps/app/apps.json
-          grep -q '改装店：' vice-living/src/modshop.cpp
-          grep -q '未连接银行账户' vice-living/src/bank.cpp
-          grep -q '锁上所有门' vice-living/src/doors.cpp
-          grep -q '你摸了摸' vice-living/src/pets.cpp
-          grep -q '收起手机即可开始布置' vice-living/src/homes.cpp
-          grep -q '自创服饰' vice-living/main.cpp
-          grep -q '同住伴侣' vice-living/main.cpp
+          grep -q '"label": "家具"' vice-living/phone-apps/app/apps.json
+          test -f vice-living/src/lang.cpp
+          test -f vice-living/phone-apps/app/lang.js
+          test -f zh-patch/language.ini
+          test -f zh-patch/locales/zh-CN.ini
+          test -f zh-patch/locales/en-US.ini
+          test -f zh-patch/settings.ini
 
   build:
     runs-on: windows-latest
@@ -56,21 +58,23 @@ jobs:
       - name: Build ViceLiving.asi + ViceLivingLink.asi + ViceLivingPictures.dll with the repo's own build.bat (MSVC)
         shell: cmd
         run: vice-living\build.bat
-      - name: Inspect the built DLLs (zh-CN strings)
+      - name: Inspect the built DLLs
         shell: pwsh
         run: |
           foreach ($n in 'ViceLiving.asi', 'ViceLivingLink.asi', 'ViceLivingPictures.dll') {
             $p = "vice-living\build\$n"
             if (-not (Test-Path $p)) { throw "$n was not produced" }
-            Write-Host ("{0}: {1:N0} bytes" -f $n, (Get-Item $p).Length)
+            $len = (Get-Item $p).Length
+            if ($len -lt 10000) { throw "$n is suspiciously small ($len bytes)" }
+            Write-Host ("{0}: {1:N0} bytes" -f $n, $len)
           }
           $f = 'vice-living\build\ViceLiving.asi'
           $bytes = [IO.File]::ReadAllBytes($f)
-          $text = [Text.Encoding]::UTF8.GetString($bytes)
-          $need = @('改装店：', '请收起手机（B 或 R 键）再出发', '未连接银行账户', '锁上所有门', '先买一处住宅', '收起手机即可开始布置', '自创服饰', 'zh-CN')
-          foreach ($s in $need) { if (-not $text.Contains($s)) { throw "missing zh-CN string in DLL: $s" } }
           $utf16 = [Text.Encoding]::Unicode.GetString($bytes)
-          if (-not $utf16.Contains('locales')) { throw 'missing L"locales" in DLL (i18n loader not linked?)' }
+          if (-not $utf16.Contains('phone\app\lang\')) { throw 'missing L"phone\app\lang\" in DLL (v1.23 lang.cpp not linked?)' }
+          if (-not $utf16.Contains('language.ini')) { throw 'missing L"language.ini" in DLL (v1.23 lang.cpp not linked?)' }
+          $text = [Text.Encoding]::UTF8.GetString($bytes)
+          if (-not $text.Contains('zh-CN')) { throw 'missing zh-CN in DLL' }
           Write-Host 'DLL checks OK'
       - uses: actions/upload-artifact@v4
         with:
@@ -86,18 +90,41 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
           name: ViceLiving-asi-msvc
           path: dl
-      - name: Assemble payload (v1.21 layout)
-        run: python zh-patch/assemble_payload.py dl out
-      - name: Write checksums
+      - name: Download official v1.23 release payload
         run: |
-          (cd out && find . -type f -print0 | sort -z | xargs -0 sha256sum) > out/SHA256SUMS.txt
-          cat out/SHA256SUMS.txt
+          curl -fL --retry 3 --retry-delay 5 -o upstream.zip https://github.com/pictoe/vice-living/releases/download/v1.23/ViceLiving.zip
+          ls -l upstream.zip
+          unzip -q upstream.zip -d upstream
+          test -f upstream/mods/ViceLiving/homes.txt
+          test -f upstream/scripts/vice_living_phone.luau
+      - name: Assemble zh-CN payload (official v1.23 layout + our builds + zh-CN files)
+        run: python zh-patch/assemble_payload.py dl upstream out
+      - name: Zip release and write SHA256SUMS.txt
+        run: |
+          mkdir -p dist
+          (cd out && zip -qr ../dist/ViceLiving.zip .)
+          (cd dist && sha256sum ViceLiving.zip > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          ls -l dist
       - uses: actions/upload-artifact@v4
         with:
-          name: ViceLiving-zh-payload-msvc
-          path: out
+          name: ViceLiving-zh-CN-zip
+          path: |
+            dist/ViceLiving.zip
+            dist/SHA256SUMS.txt
           if-no-files-found: error
+      - name: Publish GitHub Release (version tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/ViceLiving.zip dist/SHA256SUMS.txt \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "Vice Living ${GITHUB_REF_NAME} 简体中文汉化版" \
+            --notes-file zh-patch/RELEASE_NOTES.md

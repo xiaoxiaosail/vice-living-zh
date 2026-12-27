@@ -216,13 +216,13 @@ void writeJson() {
         for (size_t j = 0; j < kd.parts.size(); ++j) {
             const Part& p = g_parts[size_t(kd.parts[j])];
             const bool isOn = has(g_bought, p.id);
-            if (isOn && on.empty()) on = i18n::tr(p.name);
-            parts += util::fmt("%s[\"%08X\",%s,%d]", j ? "," : "", p.id, phone::js(i18n::tr(p.name)).c_str(), isOn ? 1 : 0);
+            if (isOn && on.empty()) on = p.name;
+            parts += util::fmt("%s[\"%08X\",%s,%d]", j ? "," : "", p.id, phone::js(p.name).c_str(), isOn ? 1 : 0);
         }
         // a kind that can be bare (a spoiler, a livery, neon): Take It Off. Not paint, wheels, tyres, plates or the interior.
         static const std::set<std::string> kBareable = {"Wraps & Liveries", "Body", "Performance", "Engine & Exhaust", "Lights & Neon", "Windows", "Motorcycle Parts", "Stance"};
         const bool off = kBareable.count(kd.group) && kd.label != "Wheel Size" && kd.label != "Suspension & Stance";
-        s += util::fmt("%s{\"g\":%s,\"k\":%s,\"price\":%lld,\"on\":%s,\"off\":%d,\"parts\":[", k ? "," : "", phone::js(i18n::tr(kd.group)).c_str(), phone::js(i18n::tr(kd.label)).c_str(),
+        s += util::fmt("%s{\"g\":%s,\"k\":%s,\"price\":%lld,\"on\":%s,\"off\":%d,\"parts\":[", k ? "," : "", phone::js(kd.group).c_str(), phone::js(kd.label).c_str(),
                        (long long)priceOf(kd, base), phone::js(on).c_str(), off ? 1 : 0) + parts + "]}";
     }
     phone::writeShop(s + "]}");
@@ -278,24 +278,24 @@ void buy(uint32_t id) {
     const Vehicle v = g_v;
     const int car = g_car;
     jobs::post("Mod Shop: buying", [id, name, label, price, v, car] {
-        if (!game::exists(v)) return util::notify("这辆车已经不在这里了");
+        if (!game::exists(v)) return util::notify("The vehicle isn't here any more");
         Fitted before;
-        if (!fitted(v, &before)) return util::notify("读不出这辆车的改装件");
-        if (has(g_bought, id)) return util::notify("%s 已经装在这辆车上了", i18n::tr(name).c_str());
+        if (!fitted(v, &before)) return util::notify("This vehicle's parts can't be read");
+        if (has(g_bought, id)) return util::notify("%s is on it already", name.c_str());
         std::string how;
-        if (!homes::charge(price, &how)) return util::notify("无法购买 %s：%s", i18n::tr(name).c_str(), how.c_str());
+        if (!homes::charge(price, &how)) return util::notify("Can't buy %s: %s", name.c_str(), how.c_str());
         if (!has(before, id)) { put(v, id); before = settled(v, before); }
         if (!has(before, id)) {
             homes::refundBank(price);
             myshop::restore(v, g_bought);
             g_showing = 0;
-            return util::notify("%s 和车上现有的改装件不兼容：已退款", i18n::tr(name).c_str());
+            return util::notify("%s doesn't go with the parts on it: refunded", name.c_str());
         }
         g_bought = before, g_showing = 0, g_want = 0;
         garage::shopKeep(car, g_bought);
         writeJson();
         util::log("mod shop: bought %s (%s) for %lld", name.c_str(), label.c_str(), (long long)price);
-        util::notify("%s：已装上 %s（%s，%s）", i18n::tr(label).c_str(), i18n::tr(name).c_str(), homes::moneyText(price).c_str(), how.c_str());
+        util::notify("%s: %s fitted (%s, %s)", label.c_str(), name.c_str(), homes::moneyText(price).c_str(), how.c_str());
     });
 }
 // Worker fiber. Takes a kind of part off (free): a slot that has a "nothing" item gets it, else what's there comes off.
@@ -316,11 +316,11 @@ void takeOff(int kind) {
             else if (now) myshop::takeOff(v, now);
         }
         const Fitted after = settled(v, before);
-        if (after == before) return util::notify("%s：没有可拆下的（有些类别总会保留一个）", i18n::tr(label).c_str());
+        if (after == before) return util::notify("%s: there's nothing to take off (some kinds always keep one)", label.c_str());
         g_bought = after;
         garage::shopKeep(car, g_bought);
         writeJson();
-        util::notify("%s：已拆下", i18n::tr(label).c_str());
+        util::notify("%s: taken off", label.c_str());
     });
 }
 }  // namespace
@@ -333,27 +333,27 @@ bool open() { return g_open; }
 std::string phoneAct(const std::string& act, const std::string& id) {
     if (act == "open") {
         readFile();
-        if (g_types.empty()) return "缺少改装件列表（vehicle-parts.txt）：请重新安装 Vice Living";
+        if (g_types.empty()) return "The parts list (vehicle-parts.txt) is missing: install Vice Living again";
         const int i = garage::shopCar(id);
-        if (i < 0) return "这辆车已经不属于你了";
+        if (i < 0) return "That vehicle isn't yours any more";
         const Vehicle v = garage::shopVehicle(i);
         const Vehicle mine = game::vehicle();
-        if (!v.valid()) return "车不在这里：先点“召回车辆”";
-        if (v != mine && game::dist(game::coords(v), game::coords(game::me())) > 12.f + vehicles::reachOf(game::modelOf(v))) return "请上车或站到车旁";
-        if (ENTITY::GET_ENTITY_SPEED(v) > 1.5f) return "请先停车";
+        if (!v.valid()) return "It isn't here: Bring It Here first";
+        if (v != mine && game::dist(game::coords(v), game::coords(game::me())) > 12.f + vehicles::reachOf(game::modelOf(v))) return "Get in it, or stand beside it";
+        if (ENTITY::GET_ENTITY_SPEED(v) > 1.5f) return "Stop first";
         Fitted f;
         uint32_t kit = 0;
-        if (!fitted(v, &f, &kit) || !kit) return "游戏没有给出这辆车的改装套件信息";
+        if (!fitted(v, &f, &kit) || !kit) return "The game doesn't say which parts this one has";
         kindsFor(kit);
-        if (g_kinds.empty()) return "这辆车在游戏里没有可用的改装件";
+        if (g_kinds.empty()) return "The game has no parts for this one";
         if (g_open && g_v != v) close("another vehicle");
         g_car = i, g_carId = id, g_v = v, g_bought = f, g_want = 0, g_showing = 0, g_open = true, g_awaySince = 0;
         writeJson();
         faceIt();
         util::log("mod shop: %s, %zu kinds", garage::shopName(i).c_str(), g_kinds.size());
-        return "改装店：" + garage::shopName(i);
+        return "Mod Shop: " + garage::shopName(i);
     }
-    if (!g_open) return "改装店已关闭：请从车辆页面重新打开";
+    if (!g_open) return "The Mod Shop is closed: open it again from your vehicle's page";
     if (act == "kind") {  // a kind's page opened: the vehicle as bought
         g_want = 0;
         work();
@@ -369,14 +369,14 @@ std::string phoneAct(const std::string& act, const std::string& id) {
     if (act == "buy") {
         const uint32_t p = uint32_t(strtoul(id.c_str(), nullptr, 16));
         auto a = g_at.find(p);
-        if (a == g_at.end() || !kindOfPart(p)) return "未知改装件";
+        if (a == g_at.end() || !kindOfPart(p)) return "Unknown part";
         g_want = 0;
         buy(p);
-        return "正在安装 " + i18n::tr(g_parts[size_t(a->second)].name);
+        return "Fitting " + g_parts[size_t(a->second)].name;
     }
-    if (act == "off") { takeOff(atoi(id.c_str())); return "正在拆下"; }
+    if (act == "off") { takeOff(atoi(id.c_str())); return "Taking it off"; }
     if (act == "close") { close("left in the app"); return ""; }
-    return "未知请求";
+    return "Unknown request";
 }
 
 // UI fiber, every frame: the shop closes when the phone has been away a moment, the vehicle's gone or you walked off.
